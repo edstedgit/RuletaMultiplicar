@@ -1,0 +1,2814 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1612">
+<meta name="description" content="Enduro Tablas 5.1: juego educativo adaptativo de carreras para practicar las tablas de multiplicar.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Enduro Tablas 5.1</title>
+<style>
+:root {
+    --ink: #1a1612;
+    --paper: #f4efe4;
+    --amber: #f0a202;
+    --amber-ink: #2a1d05;
+    --rumble: #d4532b;
+    --good: #2f9e6b;
+    --good-ink: #06281a;
+    --muted: #b7aa96;
+    --line: #3a332b;
+    --night: #10141c;
+    --panel: #1c1915;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; min-height: 100%; background: var(--night); color: var(--paper);
+    font-family: "Trebuchet MS", "Nunito", sans-serif;
+    overflow: hidden; overscroll-behavior: none; touch-action: none;
+  }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .steer { display: none; }
+  .steer button { user-select: none; -webkit-user-select: none; touch-action: none; }
+  .steer.multi { gap: 6px; }
+  .steer.multi button { font-size: 14px; }
+  /* HUD lateral y controles independientes para dos jugadores */
+  .top.multi { display: block; inset: 0; padding: 0; pointer-events: none; }
+  .top.multi .row {
+    position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px;
+    width: min(43vw, 330px); max-width: 330px; flex-wrap: wrap; gap: 5px;
+    align-items: flex-start;
+  }
+  .top.multi .row > .chip:nth-child(2) { flex: 0 1 auto !important; max-width: 150px; }
+  .top.multi .row .mistakes { padding: 7px 9px; font-size: 12px; }
+  .top.multi .row .icon { width: 34px; height: 34px; border-radius: 9px; }
+  .top.multi .bar {
+    position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px;
+    width: min(43vw, 330px); padding: 7px 10px; flex: none;
+  }
+  .top.multi .bar-label { gap: 6px; align-items: center; }
+  .top.multi .bar-label > div:first-child { min-width: 0; }
+  .top.multi .bar-label > div:first-child > span { font-size: 10px; }
+  .top.multi #factline { font-size: clamp(15px, 2.2vw, 22px) !important; line-height: 1.15 !important; overflow-wrap: anywhere; }
+  .top.multi #clock { font-size: clamp(17px, 2.4vw, 23px) !important; }
+  .top.multi .track { height: 5px; }
+  .steer.multi {
+    position: absolute; inset: 0; display: block; padding: 0; gap: 0;
+    pointer-events: none;
+  }
+  .steer.multi button {
+    position: absolute; bottom: max(12px, env(safe-area-inset-bottom));
+    width: clamp(58px, 8vw, 76px); height: 52px; padding: 4px;
+    border-radius: 13px; font-size: 13px; opacity: .94;
+  }
+  .steer.multi #p1left { left: 10px; border-color: #f0a202; }
+  .steer.multi #p1right { left: calc(10px + clamp(58px, 8vw, 76px) + 7px); border-color: #f0a202; }
+  .steer.multi #p2right { right: 10px; border-color: #4a90d9; }
+  .steer.multi #p2left { right: calc(10px + clamp(58px, 8vw, 76px) + 7px); border-color: #4a90d9; }
+  @media (max-width: 640px) {
+    .top.multi .row { width: 45vw; left: 6px; top: max(6px, env(safe-area-inset-top)); gap: 4px; }
+    .top.multi .bar { width: 45vw; right: 6px; top: max(6px, env(safe-area-inset-top)); padding: 6px 8px; }
+    .top.multi .row > .chip:nth-child(2) { max-width: 120px; }
+    .top.multi .row .mistakes { padding: 5px 7px; font-size: 11px; }
+    .top.multi .row .icon { width: 32px; height: 32px; font-size: 13px; }
+    .top.multi .bar-label { align-items: flex-start; }
+    .top.multi .bar-label > div:first-child > span { display: none; }
+    .top.multi #factline { font-size: clamp(13px, 3.6vw, 17px) !important; }
+    .steer.multi button {
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: clamp(54px, 14vw, 72px); height: 48px; font-size: 12px;
+    }
+    .steer.multi #p1right { left: calc(10px + clamp(54px, 14vw, 72px) + 6px); }
+    .steer.multi #p2left { right: calc(10px + clamp(54px, 14vw, 72px) + 6px); }
+  }
+  @media (max-height: 420px) {
+    .top.multi .row, .top.multi .bar { top: 5px; }
+    .steer.multi button { height: 40px; bottom: 5px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+  @media (pointer: coarse) {
+    .steer { display: flex; }
+  }
+  @media (max-width: 640px) {
+    .card { padding: 16px; }
+    h1 { font-size: clamp(32px, 9vw, 44px); }
+    .tools { flex-wrap: wrap; }
+    .tools button { min-width: calc(50% - 4px); }
+    .tables { grid-template-columns: repeat(4, 1fr); }
+    .steer { display: flex; }
+    .top { gap: 5px; padding-left: 8px; padding-right: 8px; }
+    .chip { padding: 5px 8px; }
+  }
+  @media (max-height: 650px) {
+    .scrim { align-items: flex-start; }
+    .card { margin: auto; }
+  }
+  button { font: inherit; cursor: pointer; border: 0; color: inherit; }
+  button:disabled { cursor: default; }
+  #app { position: fixed; inset: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px;
+    padding: max(12px, env(safe-area-inset-top)) 12px 0; pointer-events: none; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .chip { background: rgba(28,25,21,.92); border-radius: 12px; padding: 6px 10px; min-width: 0; }
+  .chip strong { display: block; font-size: 14px; }
+  .chip span, .bar-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .mistakes { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .bar { flex: 1; }
+  .track { height: 8px; background: var(--ink); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+  .fill { height: 100%; background: var(--amber); width: 0; }
+  .icon {
+    pointer-events: auto; width: 44px; height: 44px; border-radius: 12px;
+    background: rgba(28,25,21,.92); font-weight: 800;
+  }
+  .steer {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: 12px;
+    padding: 8px 12px max(12px, env(safe-area-inset-bottom)); pointer-events: none;
+  }
+  .steer button {
+    pointer-events: auto; flex: 1; height: 56px; border-radius: 16px;
+    border: 1px solid var(--line); background: rgba(28,25,21,.92); font-weight: 800; font-size: 18px;
+  }
+  .scrim {
+    position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: center;
+    overflow-x: hidden; overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain;
+  }
+  .card {
+    width: min(100%, 34rem); max-height: none; margin: auto 0; background: rgba(28,25,21,.97); border: 1px solid var(--line);
+    border-radius: 20px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.42);
+  }
+  #circuits.tables { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 8px; }
+  #circuits button { min-width: 0; min-height: 48px; height: auto; padding: 7px 5px !important; border: 1px solid #51483c; border-radius: 11px; background: #24201a; color: var(--paper); font-size: clamp(11px, 2.8vw, 13px) !important; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+  #circuits button.on { background: var(--amber); border-color: #ffe08a; color: var(--amber-ink); box-shadow: 0 0 0 2px rgba(240,162,2,.22); }
+  #circuits button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #circuitPreview { font-weight: 700; line-height: 1.35; }
+  @media (max-width: 420px) { #circuits.tables { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } .card { padding: 16px; } }
+  @media (max-height: 560px) { .scrim { align-items: flex-start; } .card { margin: 0 auto; } }
+  h1, h2 { font-family: "Trebuchet MS", sans-serif; margin: 0; line-height: 1; }
+  h1 { font-size: 44px; }
+  h2 { font-size: 36px; }
+  .eyebrow { color: var(--amber); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; font-size: 13px; margin: 0 0 6px; }
+  .muted { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .choice, .answer, .go, .ghost {
+    border-radius: 14px; border: 1px solid var(--line); background: var(--ink); text-align: left; padding: 8px 12px; min-height: 52px;
+  }
+  .choice.on, .go { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+  .choice b, .choice small { display: block; }
+  .choice small { font-weight: 700; }
+  .choice.on small { color: var(--amber-ink); }
+  .choice small, .tiny { color: var(--muted); font-size: 12px; }
+  .tables { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 10px; }
+  .tables button { height: 44px; border-radius: 10px; background: var(--ink); font-weight: 800; font-size: 18px; }
+  .tables button.on { background: var(--amber); color: var(--amber-ink); }
+  .go, .ghost { width: 100%; text-align: center; font-weight: 800; font-size: 18px; min-height: 52px; margin-top: 10px; }
+  .tools { display: flex; gap: 8px; }
+  .tools button { flex: 1; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-weight: 800; }
+  .tools button.on { background: var(--amber); color: var(--amber-ink); border-color: var(--amber); }
+  .fact { font-size: 64px; margin: 8px 0; font-weight: 800; }
+  .answer { text-align: center; font-size: 32px; font-weight: 800; min-height: 64px; }
+  .answer.good { background: var(--good); color: var(--good-ink); border-color: var(--good); }
+  .answer.bad { background: var(--rumble); border-color: var(--rumble); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin-top: 12px; }
+  .stats div { background: var(--ink); border-radius: 12px; padding: 8px 10px; }
+  .stats b { display: block; font-size: 24px; }
+  .banner {
+    position: absolute; top: 168px; left: 50%; transform: translateX(-50%); z-index: 2;
+    border-radius: 16px; padding: 10px 16px; text-align: center; max-width: 18rem; font-weight: 800;
+  }
+  .banner.ok { background: var(--good); color: var(--good-ink); }
+  .banner.no { background: var(--rumble); }
+  .banner p { margin: 0; }
+  .hide { display: none !important; }
+  .warn { color: var(--rumble); font-size: 12px; font-weight: 800; margin: 4px 0 0; }
+
+/* Enduro Tablas 4.0: panel pedagógico, accesibilidad y progresión */
+.dashboard-card { position:relative; width:min(96vw,54rem); max-height:min(90vh,900px); overflow:auto; }
+.dash-close { position:sticky; float:right; top:0; width:38px; height:38px; border-radius:10px; background:var(--ink); font-weight:900; }
+.dash-nav { display:flex; flex-wrap:wrap; gap:6px; margin:16px 0; }
+.dash-nav button,.dash-actions button { border:1px solid var(--line); background:var(--ink); border-radius:10px; padding:9px 12px; font-weight:800; }
+.dash-nav button.on { background:var(--amber); color:var(--amber-ink); }
+.learning-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.learning-card,.award-card { min-width:0; padding:10px; border-radius:12px; background:var(--ink); border:1px solid var(--line); }
+.learning-head { display:flex; align-items:center; justify-content:space-between; gap:5px; font-size:13px; }
+.learning-head span { font-size:10px; font-weight:900; }
+.status-good { color:#62d6a0; }.status-warn { color:#ff947d; }.status-neutral { color:var(--muted); }
+.learning-track { height:8px; border-radius:99px; overflow:hidden; background:#080b10; margin:9px 0 6px; }
+.learning-track i { display:block; height:100%; background:var(--good); border-radius:99px; }
+.learning-card small { display:block; font-size:10px; line-height:1.5; }
+.award-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.award-card b,.award-card small { display:block; }.award-card small { margin-top:5px; color:var(--muted); font-size:12px; }
+.award-card.locked { opacity:.55; filter:grayscale(1); }
+.teacher-form { display:grid; gap:8px; }.teacher-form input[type=text],.teacher-form select { min-height:42px; border:1px solid var(--line); border-radius:9px; padding:8px 10px; background:var(--ink); color:var(--paper); width:100%; }
+.toggle-row { display:flex; align-items:center; gap:10px; padding:8px 0; }.toggle-row input { width:20px; height:20px; }
+.garage-colors { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0; }.garage-colors button { width:48px; height:48px; border-radius:50%; border:3px solid rgba(255,255,255,.35); }.garage-colors button.selected { outline:3px solid var(--amber); outline-offset:3px; }
+.dash-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:16px; }.dash-actions button { min-height:44px; }
+.history-row { margin:5px 0; padding:8px; background:var(--ink); border-radius:8px; font-size:12px; }
+.high-contrast { --ink:#000; --paper:#fff; --muted:#fff; --line:#fff; --amber:#ffe600; --amber-ink:#000; }
+.high-contrast .chip,.high-contrast .card { border:2px solid #fff; }
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+@media (max-width:620px) { .learning-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .award-grid,.dash-actions { grid-template-columns:1fr; } .dashboard-card { padding:14px; } }
+.tools { flex-wrap:wrap; }
+.tools button { flex:1 1 calc(25% - 8px); min-width:120px; }
+
+
+  .race-map-panel{position:absolute;right:12px;bottom:14px;z-index:4;width:220px;padding:7px 9px 6px;border:1px solid rgba(220,230,235,.42);border-radius:12px;background:rgba(10,16,21,.88);box-shadow:0 5px 18px rgba(0,0,0,.38);pointer-events:none;backdrop-filter:blur(4px)}
+  .race-map-panel.hide{display:none!important}
+  .race-map-heading{display:flex;justify-content:space-between;gap:8px;color:#e8edf0;font-size:9px;font-weight:900;letter-spacing:.08em;margin:0 2px 3px}
+  #raceMap{display:block;width:100%;height:94px;border-radius:7px}
+  .race-map-legend{display:flex;justify-content:center;gap:18px;padding-top:4px;color:#fff;font-size:10px;font-weight:800}
+  .race-map-legend span{display:inline-flex;align-items:center;gap:5px}
+  .race-map-legend i{display:inline-block;width:9px;height:9px;border:1px solid #fff;border-radius:50%;box-shadow:0 0 7px currentColor}
+  .race-map-legend .p1-dot{background:#f0a202;color:#f0a202}.race-map-legend .p2-dot{background:#4a90d9;color:#4a90d9}
+  @media(max-width:640px){.race-map-panel{right:7px;bottom:66px;width:156px;padding:5px 6px 4px;border-radius:9px}#raceMap{height:68px}.race-map-heading{font-size:8px}.race-map-legend{font-size:9px;gap:12px;padding-top:3px}}
+  @media(max-height:420px){.race-map-panel{bottom:58px;width:142px;padding:4px}#raceMap{height:54px}}
+
+
+/* Enduro Tablas 5.1: accesibilidad, perfiles docentes y panel adaptable */
+.learner-roster{display:grid;gap:8px;padding:12px;margin:10px 0;border:1px solid #665844;border-radius:12px;background:rgba(255,255,255,.035)}
+.learner-roster select,.learner-roster input{width:100%;min-width:0;padding:10px;border-radius:8px;border:1px solid #76664f;background:#29241e;color:#f4efe4;font:inherit}
+.learner-roster .teacher-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.learner-roster .teacher-form button{grid-column:1/-1}
+button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:560px){.learner-roster .teacher-form{grid-template-columns:1fr}.dashboard-card{max-height:94dvh;overflow:auto}.learning-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.inline-notice{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:min(92vw,30rem);padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#1c1915;color:var(--paper);font-size:13px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:center}
+.inline-notice.warn{background:#4b1d14;border-color:var(--rumble);color:#ffe4de}
+.inline-notice.ok{background:#123827;border-color:var(--good);color:#d7ffeb}
+.menu-cols{display:block}
+.pilot-badge{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:4px 10px;border-radius:10px;background:rgba(240,162,2,.14);border:1px solid rgba(240,162,2,.45);color:#f9e2a8;font-size:13px;font-weight:800;max-width:100%}
+.pilot-badge b{color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:18ch}
+@media (orientation: landscape) and (max-height: 540px) {
+  .scrim { align-items: flex-start; padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+  #menu .card { width: min(98vw, 60rem); padding: 10px 14px; border-radius: 14px; margin: auto; }
+  #menu h1 { font-size: clamp(22px, 4.5vw, 30px); }
+  #menu .eyebrow { font-size: 11px; margin-bottom: 2px; }
+  .pilot-badge { margin: 3px 0 2px; padding: 2px 8px; font-size: 11.5px; }
+  #menuIntro { font-size: 12px; margin: 3px 0 6px; line-height: 1.28; }
+  .menu-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 12px; align-items: start; }
+  #menu .choice { min-height: 40px; padding: 6px 10px; border-radius: 11px; }
+  #menu .tables { margin-top: 6px; gap: 5px; }
+  #menu .tables button { height: 34px; font-size: 14px; }
+  #circuits.tables { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 5px; }
+  #circuits button { min-height: 36px; padding: 4px 3px !important; font-size: 11px !important; border-radius: 8px; }
+  #circuitPreview { font-size: 11.5px; margin-top: 4px !important; min-height: 16px !important; }
+  #miniMapFloat { height: 86px !important; margin: 6px auto 2px !important; }
+  #menu .go { min-height: 40px; font-size: 16px; margin-top: 6px; padding: 6px 12px; }
+  #menu .tools { gap: 5px; margin-top: 6px; }
+  #menu .tools button { min-height: 32px; min-width: 88px; flex: 1 1 auto; font-size: 11.5px; padding: 4px 6px; border-radius: 9px; }
+  #hint, #versionFoot { margin: 4px 0 0; font-size: 11px; }
+  .top:not(.multi) { flex-direction: row; align-items: flex-start; gap: 8px; padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); }
+  .top:not(.multi) .row { flex: 1 1 56%; min-width: 0; gap: 5px; }
+  .top:not(.multi) .bar { flex: 0 1 42%; min-width: 0; padding: 5px 9px; }
+  .chip { padding: 4px 8px; border-radius: 10px; }
+  .chip strong { font-size: 12px; }
+  .chip span, .bar-label { font-size: 11px; }
+  #factPrompt, #masteryDetails { display: none; }
+  .top:not(.multi) #factline { font-size: clamp(22px, 6.2vh, 30px) !important; }
+  .top:not(.multi) #clock { font-size: clamp(18px, 5vh, 24px) !important; }
+  .icon { width: 34px; height: 34px; border-radius: 9px; }
+  .banner { top: 62px; padding: 6px 12px; font-size: 13px; border-radius: 12px; }
+  .steer:not(.multi) { justify-content: space-between; padding: 0 max(10px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-right)); }
+  .steer:not(.multi) button { flex: 0 0 auto; width: clamp(106px, 21vw, 154px); height: 44px; font-size: 14px; border-radius: 13px; opacity: 0.92; }
+  .race-map-panel { right: max(10px, env(safe-area-inset-right)); bottom: 58px; width: 136px; padding: 4px 5px; border-radius: 9px; }
+  .race-map-panel #raceMap { height: 50px; }
+  .race-map-panel.multi { left: 50%; right: auto; transform: translateX(-50%); bottom: max(6px, env(safe-area-inset-bottom)); width: 124px; }
+  .race-map-panel.multi #raceMap { height: 42px; }
+  .dashboard-card { width: min(96vw, 60rem); max-height: 94dvh; padding: 12px 14px; }
+  .learning-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  #ocard { width: min(96vw, 42rem); padding: 12px 16px; }
+  #ocard .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  #ocard .stats b { font-size: 18px; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" role="img" aria-label="Pista de carreras de Enduro Tablas. Usa las flechas o A y D para conducir."></canvas>
+  <section id="raceMapPanel" class="race-map-panel hide" aria-label="Mapa del circuito y posiciones de los jugadores">
+    <div class="race-map-heading"><span id="raceMapTitle">MAPA DEL CIRCUITO</span><span id="raceMapLap">Recorrido 0%</span></div>
+    <canvas id="raceMap" width="240" height="110" aria-label="Posición de los jugadores en el trazado"></canvas>
+    <div class="race-map-legend"><span><i class="p1-dot"></i><span id="raceP1LegendName">P1</span></span><span id="raceP2Legend"><i class="p2-dot"></i>P2</span></div>
+  </section>
+  <div id="hud" class="top hide">
+    <div class="row">
+      <div class="chip mistakes" id="mistakes"></div>
+      <div class="chip" style="flex:1">
+        <strong id="dayline">Día 1</strong>
+        <span id="meta">0.0 km</span>
+        <span id="masteryLine" style="display:block;font-size:11px;color:#b7aa96">Dominio: 0%</span>
+      <div id="masteryBars" style="display:flex;gap:2px;margin-top:3px;flex-wrap:wrap;max-width:180px"></div>
+      <details id="masteryDetails" style="margin-top:5px;font-size:11px;max-width:min(78vw,420px)">
+        <summary id="masterySummary" style="cursor:pointer;color:#f0c66b;font-weight:700">Ver dominio por tabla</summary>
+        <div id="masteryDetailContent" style="display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:8px;margin-top:7px"></div>
+      </details>
+      </div>
+      <button class="icon" id="restartHud" type="button" aria-label="Reiniciar" style="display:none">↻</button>
+      <button class="icon" id="mute" type="button" aria-label="Sonido">♪</button>
+      <button class="icon" id="pause" type="button" aria-label="Pausa">II</button>
+    </div>
+    <div class="chip bar">
+      <div class="bar-label" style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px">
+        <div>
+          <span id="factPrompt">Choca el auto con este resultado</span>
+          <strong id="factline" style="font-size:40px;line-height:1">…</strong>
+        </div>
+        <div style="text-align:right">
+          <span id="timeLabel">Tiempo</span>
+          <strong id="clock" style="font-size:28px;line-height:1">0:42</strong>
+        </div>
+      </div>
+      <div class="track"><div class="fill" id="fill"></div></div>
+      <p class="warn hide" id="off">Fuera de la pista: vuelve al asfalto</p>
+    </div>
+  </div>
+  <div id="steerControls" class="steer" aria-label="Controles de conducción">
+    <button id="left" type="button" aria-label="Girar a la izquierda">◀ Izquierda</button>
+    <button id="right" type="button" aria-label="Girar a la derecha">Derecha ▶</button>
+    <button id="p1left" type="button" aria-label="Jugador 1 izquierda">P1 ◀</button>
+    <button id="p1right" type="button" aria-label="Jugador 1 derecha">P1 ▶</button>
+    <button id="p2left" type="button" aria-label="Jugador 2 izquierda">P2 ◀</button>
+    <button id="p2right" type="button" aria-label="Jugador 2 derecha">P2 ▶</button>
+  </div>
+  <div id="banner" class="banner hide"><p id="bt"></p><p id="bs" style="font-weight:700;font-size:14px"></p></div>
+  <div id="menu" class="scrim">
+    <div class="card">
+      <div class="menu-cols">
+        <div class="menu-col-left">
+          <p class="eyebrow" id="menuEyebrow">Carrera para aprender</p>
+          <h1 id="menuTitle">Enduro Tablas</h1>
+          <div id="pilotBadge" class="pilot-badge"><span id="pilotBadgeLabel">🏎️ Piloto 1:</span><b id="pilotBadgeName">Piloto 1</b></div>
+          <p class="muted" id="menuIntro">Arriba está la cuenta. Cada auto trae un resultado: atraviesa el correcto para ganar tiempo. Si chocas uno incorrecto, tu F1 frena durante un instante.</p>
+          <p id="modeTitle" style="font-weight:800;margin-bottom:0;margin-top:8px">Modo de juego</p>
+          <select id="gameMode" aria-label="Modo de juego" style="width:100%;padding:9px 10px;border-radius:9px;background:#29241e;color:#f4efe4;border:1px solid #76664f;font-weight:700">
+            <option value="race">Carrera clásica · tiempo y puntos</option>
+            <option value="precision">Desafío de precisión · prioriza los aciertos</option>
+            <option value="timeTrial">Contrarreloj · 90 segundos</option>
+            <option value="practice">Práctica libre · sin límite de tiempo</option>
+            <option value="championship">Campeonato · puntos por temporada</option>
+          </select>
+          <p id="modeDescription" class="tiny" style="margin:5px 0 8px">Compite contra el reloj y suma puntos al acertar.</p>
+          <p id="tablesPrompt" style="font-weight:800;margin-bottom:0">¿Qué tablas?</p>
+          <div class="grid2" id="levels"></div>
+          <div class="tables hide" id="tables"></div>
+        </div>
+        <div class="menu-col-right">
+          <p id="circuitsPrompt" style="font-weight:800;margin-bottom:0;margin-top:8px">¿Qué circuito?</p>
+          <div class="tables" id="circuits"></div>
+          <div id="circuitPreview" style="margin-top:8px;font-size:13px;color:#b7aa96;text-align:center;min-height:20px"></div>
+          <div id="miniMapFloat" style="position:relative;bottom:auto;right:auto;width:min(100%,420px);height:140px;margin:10px auto 4px;background:rgba(20,27,33,.98);border:2px solid #667984;border-radius:12px;z-index:auto;display:none;overflow:hidden;box-shadow:inset 0 0 18px rgba(0,0,0,.35)">
+            <canvas id="miniMap" width="240" height="110" style="width:100%;height:100%;border-radius:10px"></canvas>
+          </div>
+          <button class="go" id="go" type="button">Vamos</button>
+        </div>
+      </div>
+      <div class="tools" style="margin-top:8px">
+        <button type="button" id="sound">Sonido</button>
+        <button type="button" id="voice">Leer pregunta</button>
+        <button type="button" id="practice">Modo práctica</button>
+        <button type="button" id="multi">Multijugador</button>
+        <button type="button" id="progressBtn">Progreso</button>
+        <button type="button" id="garageBtn">Garaje</button>
+        <button type="button" id="reportBtn">Informe / exportar</button>
+        <button type="button" id="teacherBtn">Ajustes del profesor</button>
+        <button type="button" id="langBtn">🇪🇸 Español</button>
+      </div>
+      <p class="tiny" id="hint"></p><p class="tiny" id="versionFoot" style="opacity:.8">Versión 5.1 · cinco etapas integradas · perfiles locales · aprendizaje adaptativo · informes</p>
+    </div>
+  </div>
+  <div id="overlay" class="scrim hide">
+    <div class="card" id="ocard" style="text-align:center"></div>
+  </div>
+</div>
+<div id="dashboard" class="scrim hide" role="dialog" aria-modal="true" aria-labelledby="dashTitle">
+  <div class="card dashboard-card"><button id="dashClose" class="dash-close" type="button" aria-label="Cerrar">✕</button><p class="eyebrow" id="dashEyebrow">Centro de aprendizaje</p><h2 id="dashTitle">Progreso</h2><div id="dashboardContent"></div></div>
+</div>
+<div id="inlineNotice" class="inline-notice hide" role="status" aria-live="polite"></div>
+<input id="importProgress" type="file" accept="application/json,.json" hidden>
+
+<script>
+const DAY = 8000, STRAIGHT = 5400, LANES = [-0.86, 0, 0.86];
+let RACE_TIME = 180; // duración configurable: 2, 3 o 4 minutos
+let raceTimeLeft = RACE_TIME;
+const COLORS = ["#d4532b", "#f4efe4", "#2f6f9a", "#2f7d45", "#c9842a"];
+const KEY = "enduro-tablas-v1";
+const LANG_KEY = "enduro-tablas-lang";
+function detectInitialLang() {
+  try {
+    const q = new URLSearchParams(window.location.search).get("lang");
+    if (q === "en" || q === "es") return q;
+    const saved = localStorage.getItem(LANG_KEY);
+    if (saved === "en" || saved === "es") return saved;
+    const ruletaRaw = localStorage.getItem("ruletaMultiplicar_v1");
+    if (ruletaRaw) {
+      const parsed = JSON.parse(ruletaRaw);
+      if (parsed && (parsed.idioma === "en" || parsed.idioma === "es")) return parsed.idioma;
+    }
+  } catch (_) {}
+  return "es";
+}
+let lang = detectInitialLang();
+const LEVELS = [
+  ["easy", "1 al 5", "Para empezar", "1 to 5", "Starter"],
+  ["mid", "1 al 8", "Práctica", "1 to 8", "Practice"],
+  ["full", "1 al 12", "Sube hasta el 12", "1 to 12", "Up to 12"],
+  ["one", "Una tabla", "La de la tarea", "One table", "Homework table"]
+];
+const SCENES = {
+  dawn: { key: "dawn", name: "Madrugada", nameEn: "Dawn", top: "#24345c", horizon: "#f3b07a", grass: "#4f7a40", grass2: "#5d8a48", road: "#3a3d44", mountain: "#6e4a62", mountain2: "#4d3550", sun: "#f0a202" },
+  day: { key: "day", name: "Día", nameEn: "Day", top: "#3c88c4", horizon: "#d5eefc", grass: "#2a703c", grass2: "#348a4a", road: "#3a4048", mountain: "#6e8eaa", mountain2: "#56748c", sun: "#fff4d2" },
+  dusk: { key: "dusk", name: "Tarde", nameEn: "Dusk", top: "#3a2458", horizon: "#f08a3c", grass: "#46582e", grass2: "#556838", road: "#2c3038", mountain: "#5a3058", mountain2: "#3e2248", sun: "#f0a202" },
+  night: { key: "night", name: "Noche", nameEn: "Night", top: "#070b16", horizon: "#1a2744", grass: "#122016", grass2: "#183024", road: "#14181e", mountain: "#12182a", mountain2: "#0c101c", sun: "#d5eefc" },
+  midnight: { key: "midnight", name: "Media noche", nameEn: "Midnight", top: "#000105", horizon: "#02040a", grass: "#030605", grass2: "#050806", road: "#030407", mountain: "#020309", mountain2: "#010207", sun: "#000000" },
+  snow: { key: "snow", name: "Nieve", nameEn: "Snow", top: "#8eabc2", horizon: "#eef3f7", grass: "#d5dee6", grass2: "#e7eef2", road: "#4a515a", mountain: "#f7fafc", mountain2: "#c5d4e0", sun: "#fff4d2" }
+};
+const ORDER = ["day", "dusk", "night", "midnight", "dawn", "fog", "snow"];
+let ENV_STAGE_SECONDS = RACE_TIME / ORDER.length;
+let environmentTime = 0;
+const ENV_SCENES = {
+  dark: { key: "dark", name: "Oscuridad", nameEn: "Darkness", top: "#020308", horizon: "#080b13", grass: "#080d0a", grass2: "#0d130f", road: "#090b10", mountain: "#090b12", mountain2: "#05070c", sun: "#263044" },
+  fog: { key: "fog", name: "Neblina", nameEn: "Fog", top: "#aab7bf", horizon: "#d5dcdf", grass: "#718477", grass2: "#829487", road: "#555d63", mountain: "#9aa8ae", mountain2: "#87969e", sun: "#e4e6dc" }
+};
+const CIRCUITS = [
+  "Australia", "Malasia", "Bahréin", "España", "Mónaco",
+  "Canadá", "EE.UU.", "Francia", "Gran Bretaña", "Europa",
+  "Brasil", "Turquía", "Italia", "Bélgica", "Japón", "China"
+];
+const CIRCUITS_EN = [
+  "Australia", "Malaysia", "Bahrain", "Spain", "Monaco",
+  "Canada", "USA", "France", "Great Britain", "Europe",
+  "Brazil", "Turkey", "Italy", "Belgium", "Japan", "China"
+];
+function circuitLabel(index) {
+  const i = ((index % CIRCUITS.length) + CIRCUITS.length) % CIRCUITS.length;
+  return lang === "en" ? CIRCUITS_EN[i] : CIRCUITS[i];
+}
+function sceneDisplayName(scene) {
+  if (!scene) return "";
+  return lang === "en" ? (scene.nameEn || scene.name) : scene.name;
+}
+function txt(es, en) { return lang === "en" ? en : es; }
+let noticeTimer = null;
+function showNotice(msg, kind = "warn") {
+  const el = $("inlineNotice");
+  if (!el) return;
+  el.textContent = String(msg || "");
+  el.className = "inline-notice " + kind;
+  el.classList.remove("hide");
+  if (noticeTimer) clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { el.classList.add("hide"); }, 3400);
+}
+function notifyParentScore(deltaPts, extra = {}) {
+  try {
+    if (window.parent && window.parent !== window) {
+      const targetOrigin = (window.location.origin && window.location.origin !== "null") ? window.location.origin : "*";
+      window.parent.postMessage({ type: "ENDURO_TABLAS_SCORE", deltaPts: Number(deltaPts) || 0, ...extra }, targetOrigin);
+    }
+  } catch (_) {}
+}
+function notifyParentPilotName(name) {
+  try {
+    if (window.parent && window.parent !== window) {
+      const targetOrigin = (window.location.origin && window.location.origin !== "null") ? window.location.origin : "*";
+      window.parent.postMessage({ type: "ENDURO_PILOT_NAME", name: String(name || "").trim().slice(0, 24) }, targetOrigin);
+    }
+  } catch (_) {}
+}
+function notifyParentPracticeEvent(ok, a, b, answer, chosen, mode = "enduro51") {
+  try {
+    if (window.parent && window.parent !== window) {
+      const targetOrigin = (window.location.origin && window.location.origin !== "null") ? window.location.origin : "*";
+      window.parent.postMessage({
+        type: "ENDURO_PRACTICE_EVENT",
+        ok: Boolean(ok),
+        a: Number(a) || 0,
+        b: Number(b) || 0,
+        answer: Number(answer) || 0,
+        chosen: chosen !== undefined && chosen !== null ? chosen : "—",
+        mode
+      }, targetOrigin);
+    }
+  } catch (_) {}
+}
+function detectRuletaPilotName() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("pilot")) {
+      return { hasParam: true, name: String(params.get("pilot") || "").trim().slice(0, 24) };
+    }
+    const ruletaRaw = localStorage.getItem("ruletaMultiplicar_v1");
+    if (ruletaRaw) {
+      const parsed = JSON.parse(ruletaRaw);
+      if (parsed && typeof parsed === "object") {
+        const raw = typeof parsed.nombre === "string" ? parsed.nombre : (typeof parsed.n === "string" ? parsed.n : "");
+        return { hasParam: false, name: raw.trim().slice(0, 24) };
+      }
+    }
+  } catch (_) {}
+  return { hasParam: false, name: "" };
+}
+function hasCustomPilotName() {
+  const n = String(save?.profileName || "").trim();
+  return !!n && n !== "Piloto" && n !== "Piloto 1" && n !== "Pilot 1";
+}
+function pilot1Name() {
+  return hasCustomPilotName() ? String(save.profileName).trim() : txt("Piloto 1", "Pilot 1");
+}
+function pilot1Short(maxLen = 10) {
+  if (!hasCustomPilotName()) return "P1";
+  const n = String(save.profileName).trim();
+  return n.length > maxLen ? n.slice(0, Math.max(2, maxLen - 1)) + "…" : n;
+}
+function playerDisplayName(p) {
+  if (!p) return pilot1Name();
+  return (p.slot || p.name) === "p1" || p.name === "P1" ? pilot1Name() : txt("Jugador 2", "Player 2");
+}
+function playerShortName(p, maxLen = 10) {
+  if (!p) return pilot1Short(maxLen);
+  return (p.slot || p.name) === "p1" || p.name === "P1" ? pilot1Short(maxLen) : "P2";
+}
+function applyRuletaPilotName(rawName, options = {}) {
+  const { allowEmptyReset = false, persist = true } = options;
+  const clean = String(rawName || "").trim().slice(0, 24);
+  if (clean) {
+    save.profileName = clean;
+    save.lastRuletaPilot = clean;
+    if (Array.isArray(save.learners)) {
+      const target = save.learners.find(x => x && x.id === (save.activeLearnerId || "default"));
+      if (target) target.name = clean;
+    }
+    if (persist && typeof writeSave === "function") writeSave(save);
+    return true;
+  }
+  if (allowEmptyReset && save.lastRuletaPilot) {
+    save.profileName = "Piloto";
+    delete save.lastRuletaPilot;
+    if (Array.isArray(save.learners)) {
+      const target = save.learners.find(x => x && x.id === (save.activeLearnerId || "default"));
+      if (target) target.name = "Piloto";
+    }
+    if (persist && typeof writeSave === "function") writeSave(save);
+    return true;
+  }
+  return false;
+}
+// Siluetas reales de los 16 circuitos, reconstruidas desde la lámina de referencia.
+const CIRCUIT_SHAPES = [[[38,44],[37,56],[39,60],[50,68],[45,77],[45,81],[72,87],[94,85],[103,96],[167,94],[173,91],[174,80],[192,83],[198,75],[202,64],[201,60],[176,48],[150,49],[145,51],[140,58],[117,57],[108,52],[96,36],[97,27],[76,13],[64,13],[54,20],[48,21],[45,23],[44,31]],[[82,24],[77,29],[74,36],[74,42],[79,50],[70,50],[68,52],[68,55],[71,57],[153,57],[155,61],[152,63],[78,70],[76,75],[81,80],[89,83],[102,78],[105,80],[120,95],[126,96],[129,94],[133,83],[132,78],[124,72],[126,70],[165,70],[168,68],[171,62],[170,59],[159,44],[152,37],[146,36],[136,42],[131,42],[126,38],[124,33],[123,16],[121,13],[113,14]],[[77,14],[69,62],[69,73],[72,82],[62,91],[63,95],[169,96],[177,90],[177,84],[170,68],[158,33],[149,16],[146,15],[142,17],[130,29],[127,35],[127,43],[134,52],[147,55],[153,59],[158,68],[157,72],[154,75],[89,75],[87,73],[87,70],[91,66],[98,65],[121,69],[125,66],[125,64],[107,50],[105,45],[105,33],[101,29],[91,25],[80,13]],[[10,29],[10,34],[30,21],[76,23],[80,29],[73,40],[38,43],[30,50],[36,61],[65,75],[89,75],[92,57],[115,28],[131,31],[204,73],[209,66],[202,49],[181,34],[186,28],[193,28],[215,38],[215,57],[225,63],[225,72],[215,81],[183,78],[178,81],[117,81],[103,86],[42,86],[36,69],[10,50],[10,57],[31,70],[36,84],[44,89],[212,89],[222,86],[227,79],[228,60],[218,57],[216,35],[195,24],[183,26],[178,37],[199,50],[204,70],[125,24],[114,24],[91,53],[88,72],[63,72],[38,58],[34,49],[74,43],[83,31],[79,21],[27,20]],[[24,82],[38,94],[46,94],[46,87],[42,78],[45,61],[52,61],[63,49],[63,41],[75,30],[81,30],[103,46],[108,56],[114,57],[119,53],[128,60],[145,69],[162,74],[184,72],[209,56],[214,49],[207,43],[202,43],[196,52],[194,50],[205,34],[203,30],[201,28],[181,31],[166,35],[162,41],[162,52],[155,58],[151,58],[88,21],[81,14],[75,13],[41,45],[31,61],[30,71]],[[32,15],[32,19],[35,22],[54,29],[80,53],[80,62],[103,81],[120,91],[130,92],[132,86],[135,85],[146,93],[152,96],[161,96],[169,92],[175,96],[180,96],[193,91],[206,82],[206,78],[202,74],[188,78],[182,71],[175,68],[175,65],[171,67],[167,64],[169,63],[166,64],[153,58],[150,53],[153,56],[149,57],[147,54],[148,52],[107,34],[81,25],[59,22],[36,13]],[[208,32],[203,22],[194,16],[165,13],[159,17],[161,41],[158,42],[156,38],[149,38],[149,51],[147,54],[79,54],[74,59],[81,72],[75,78],[72,78],[56,59],[36,59],[33,60],[31,68],[33,74],[41,83],[58,84],[59,93],[61,96],[182,96],[194,91],[204,80],[207,75]],[[58,69],[58,72],[63,76],[77,72],[84,72],[94,77],[122,72],[140,72],[149,74],[154,72],[158,68],[161,68],[162,70],[162,72],[159,76],[147,82],[139,82],[134,78],[126,78],[103,82],[80,82],[69,85],[65,88],[67,91],[107,96],[124,96],[166,86],[178,77],[181,66],[178,60],[174,56],[169,54],[162,55],[155,59],[156,60],[154,62],[138,61],[137,60],[139,59],[105,27],[101,21],[99,21],[95,16],[84,13],[82,15],[82,34],[80,40]],[[55,49],[56,53],[104,84],[107,87],[109,94],[112,96],[119,96],[124,93],[132,96],[139,96],[142,94],[175,94],[181,92],[184,87],[183,48],[177,40],[164,33],[158,35],[157,41],[159,44],[165,45],[166,47],[160,50],[157,50],[147,37],[129,37],[123,41],[95,16],[89,13],[85,13],[81,15],[79,18],[82,25],[70,34]],[[227,54],[212,41],[203,37],[195,40],[150,13],[105,16],[100,19],[97,24],[104,41],[100,47],[65,63],[58,69],[51,79],[12,80],[12,91],[46,87],[73,96],[79,94],[82,90],[77,79],[79,72],[108,56],[122,44],[122,38],[118,34],[119,30],[132,37],[136,42],[135,47],[125,49],[118,55],[122,61],[150,63],[220,63],[226,61]],[[185,35],[171,17],[162,13],[121,14],[106,20],[66,43],[53,51],[51,57],[59,65],[59,85],[66,92],[71,95],[151,96],[157,93],[158,91],[158,74],[153,65],[129,56],[111,48],[108,41],[108,34],[113,29],[127,24],[127,38],[130,40],[136,40],[141,36],[143,30],[148,25],[158,22],[160,23],[151,38],[151,45],[157,54],[177,60],[183,60],[187,56],[188,43]],[[196,28],[189,20],[138,13],[136,15],[138,21],[103,57],[42,60],[44,62],[103,59],[141,20],[139,15],[190,24],[196,36],[195,42],[190,46],[179,44],[159,29],[150,29],[147,32],[148,36],[167,55],[172,66],[170,76],[158,72],[152,83],[133,76],[113,74],[100,81],[96,92],[91,91],[94,92],[90,93],[42,78],[42,82],[98,96],[103,81],[108,77],[128,77],[146,85],[154,84],[160,74],[172,78],[176,70],[170,56],[149,33],[158,31],[178,47],[190,48],[197,42]],[[41,19],[41,26],[48,46],[54,53],[57,80],[61,89],[69,95],[89,96],[92,92],[183,93],[189,91],[197,84],[197,76],[192,72],[127,72],[122,69],[117,70],[111,66],[79,35],[67,14],[52,13],[45,15]],[[60,23],[60,25],[69,20],[84,18],[90,14],[117,15],[162,24],[167,31],[172,32],[175,35],[178,48],[175,57],[170,55],[169,45],[163,42],[145,37],[137,39],[135,50],[148,66],[148,68],[141,75],[148,90],[141,94],[134,94],[125,80],[124,57],[114,44],[105,40],[86,38],[86,24],[80,28],[60,28],[81,28],[86,25],[86,32],[60,31],[60,33],[83,33],[84,39],[110,44],[123,59],[124,84],[130,93],[134,96],[141,96],[150,91],[143,75],[150,69],[150,65],[136,48],[140,39],[166,44],[168,56],[172,59],[176,59],[179,56],[177,35],[174,31],[169,30],[164,23],[114,13],[88,13]],[[10,61],[14,72],[22,77],[20,87],[62,90],[88,78],[102,58],[115,49],[119,79],[126,87],[145,88],[154,79],[165,52],[217,38],[229,22],[226,19],[10,19],[10,22],[93,22],[109,26],[105,23],[224,23],[216,35],[162,49],[151,77],[138,87],[122,78],[118,46],[105,49],[88,74],[59,87],[24,85],[26,75],[16,68],[13,52],[34,49],[42,39],[39,32],[10,29],[11,35],[37,36],[30,48],[11,48]],[[182,33],[181,31],[158,21],[151,21],[126,27],[122,23],[131,23],[131,15],[128,13],[117,14],[109,24],[86,85],[84,87],[54,87],[48,90],[48,95],[185,95],[189,92],[191,88],[191,83],[189,78],[182,73],[178,73],[175,75],[174,79],[177,83],[176,84],[119,83],[115,80],[115,77],[117,74],[138,65],[140,58],[133,47],[133,43],[135,38],[139,33],[147,31],[168,39],[178,39]]];
+function circuitFor(day) { return circuitLabel(selectedCircuit + day); }
+const $ = (id) => document.getElementById(id);
+const canvas = $("c");
+const ctx = canvas.getContext("2d", { alpha: false });
+if (ctx && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+    const radius = Math.max(0, Math.min(Number(r) || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+    this.beginPath(); this.moveTo(x + radius, y); this.lineTo(x + w - radius, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + radius); this.lineTo(x + w, y + h - radius);
+    this.quadraticCurveTo(x + w, y + h, x + w - radius, y + h); this.lineTo(x + radius, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - radius); this.lineTo(x, y + radius);
+    this.quadraticCurveTo(x, y, x + radius, y); return this;
+  };
+}
+
+function dayIndex(z) { return Math.max(0, Math.floor(z / DAY)); }
+function sceneFor(day) {
+  const base = SCENES[ORDER[day % ORDER.length]] || ENV_SCENES[ORDER[day % ORDER.length]];
+  return Object.assign({}, base, { circuit: circuitFor(day) });
+}
+function environmentIndex() {
+  return Math.floor((environmentTime % (ENV_STAGE_SECONDS * ORDER.length)) / ENV_STAGE_SECONDS);
+}
+function environmentScene() {
+  const stage = ORDER[environmentIndex()];
+  const base = SCENES[stage] || ENV_SCENES[stage];
+  return Object.assign({}, base, { circuit: circuitLabel(selectedCircuit) });
+}
+function roadCenter(z) {
+  const u = z - STRAIGHT;
+  if (u <= 0) return 0;
+  const fade = Math.min(1, u / 900);
+  // Different curve profiles per circuit
+  const profiles = [
+    (t) => Math.sin(t * 0.0007) * 1.4,           // Monza - flowing
+    (t) => Math.sin(t * 0.0011) * 1.8 + Math.sin(t * 0.0004) * 0.6, // Spa
+    (t) => Math.sin(t * 0.0009) * 1.2,           // Silverstone
+    (t) => Math.sin(t * 0.0015) * 0.9,           // Monaco - tighter
+    (t) => Math.sin(t * 0.0006) * 1.6,           // Suzuka
+    (t) => Math.sin(t * 0.001) * 1.3,            // Interlagos
+    (t) => Math.sin(t * 0.0008) * 1.7,           // Nürburgring
+    (t) => Math.sin(t * 0.0005) * 1.1,           // Le Mans - long
+    (t) => Math.sin(t * 0.0012) * 1.0,           // Imola
+    (t) => Math.sin(t * 0.00075) * 1.5           // Barcelona
+  ];
+  const prof = profiles[selectedCircuit % profiles.length];
+  return prof(u) * fade;
+}
+function hash01(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const _hexCache = new Map();
+const _mixCache = new Map();
+function hex(h) {
+  let c = _hexCache.get(h);
+  if (!c) {
+    c = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    _hexCache.set(h, c);
+  }
+  return c;
+}
+function mix(a, b, t) {
+  const q = Math.round(Math.max(0, Math.min(1, t)) * 64);
+  const k = a + "|" + b + "|" + q;
+  let out = _mixCache.get(k);
+  if (out !== undefined) return out;
+  const A = hex(a), B = hex(b), u = q / 64;
+  out = "rgb(" + Math.round(A[0] + (B[0] - A[0]) * u) + "," + Math.round(A[1] + (B[1] - A[1]) * u) + "," + Math.round(A[2] + (B[2] - A[2]) * u) + ")";
+  if (_mixCache.size > 4096) _mixCache.clear();
+  _mixCache.set(k, out);
+  return out;
+}
+function defaultSave() {
+  return { version: 6, best: 0, sound: true, voice: false, level: "full", table: 2,
+    facts: {}, soloFacts: {}, playerFacts: { p1: {}, p2: {} }, factTimes: { solo: {}, p1: {}, p2: {} },
+    mastery: {}, circuitRecords: {}, selectedCircuit: 0, practice: false,
+    profileName: "Piloto", lastRuletaPilot: "", groupName: "Grupo general", adaptiveMode: true, hintsEnabled: true, gameMode: "race", sessions: 0, careerCorrect: 0, careerWrong: 0, careerPoints: 0,
+    achievements: [], carColor: "#f0a202", raceDuration: 180, highContrast: false, reducedMotion: false,
+    sessionHistory: [], learners: [], activeLearnerId: "default", championship: { points: 0, rounds: 0, results: [], completed: [], p1Points: 0, p2Points: 0 } };
+}
+function loadSave() {
+  const base = defaultSave();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return base;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== "object" || Array.isArray(p)) return base;
+    const validLevels = LEVELS.map(x => x[0]);
+    base.best = Number.isFinite(Number(p.best)) ? Math.max(0, Number(p.best)) : 0;
+    base.sound = typeof p.sound === "boolean" ? p.sound : true;
+    base.voice = typeof p.voice === "boolean" ? p.voice : false;
+    base.level = validLevels.includes(p.level) ? p.level : "full";
+    base.table = Number.isInteger(Number(p.table)) && Number(p.table) >= 1 && Number(p.table) <= 12 ? Number(p.table) : 2;
+    base.practice = !!p.practice;
+    base.profileName = typeof p.profileName === "string" ? p.profileName.slice(0, 24) : "Piloto";
+    base.lastRuletaPilot = typeof p.lastRuletaPilot === "string" ? p.lastRuletaPilot.slice(0, 24) : "";
+    base.groupName = typeof p.groupName === "string" ? p.groupName.slice(0, 40) : "Grupo general";
+    base.adaptiveMode = p.adaptiveMode !== false; base.hintsEnabled = p.hintsEnabled !== false;
+    base.gameMode = ["race","precision","timeTrial","practice","championship"].includes(p.gameMode) ? p.gameMode : (p.practice ? "practice" : "race");
+    base.sessions = Math.max(0, Number(p.sessions) || 0);
+    base.careerCorrect = Math.max(0, Number(p.careerCorrect) || 0);
+    base.careerWrong = Math.max(0, Number(p.careerWrong) || 0);
+    base.careerPoints = Math.max(0, Number(p.careerPoints) || 0);
+    base.achievements = Array.isArray(p.achievements) ? p.achievements.filter(x => typeof x === "string").slice(0, 100) : [];
+    base.carColor = ["#f0a202", "#d4532b", "#4a90d9", "#62b36f", "#e8e8e8", "#a66de0"].includes(p.carColor) ? p.carColor : "#f0a202";
+    base.raceDuration = [120,180,240].includes(Number(p.raceDuration)) ? Number(p.raceDuration) : 180;
+    base.highContrast = !!p.highContrast; base.reducedMotion = !!p.reducedMotion;
+    base.sessionHistory = Array.isArray(p.sessionHistory) ? p.sessionHistory.slice(-30) : [];
+    base.learners = Array.isArray(p.learners) ? p.learners.filter(x => x && typeof x === "object" && typeof x.id === "string" && typeof x.name === "string").slice(0, 100) : [];
+    base.activeLearnerId = typeof p.activeLearnerId === "string" ? p.activeLearnerId.slice(0, 80) : "default";
+    if (p.championship && typeof p.championship === "object") base.championship = { points: Math.max(0,Number(p.championship.points)||0), rounds: Math.max(0,Number(p.championship.rounds)||0), results: Array.isArray(p.championship.results)?p.championship.results.slice(-8):[], completed: Array.isArray(p.championship.completed)?p.championship.completed.slice(-10):[], p1Points: Math.max(0,Number(p.championship.p1Points)||0), p2Points: Math.max(0,Number(p.championship.p2Points)||0) };
+    RACE_TIME = base.raceDuration;
+    base.selectedCircuit = Number.isInteger(Number(p.selectedCircuit)) ? Math.max(0, Math.min(CIRCUITS.length - 1, Number(p.selectedCircuit))) : 0;
+    if (p.facts && typeof p.facts === "object" && !Array.isArray(p.facts)) {
+      for (const [k, v] of Object.entries(p.facts)) {
+        if (/^\d+x\d+$/.test(k) && v && typeof v === "object") {
+          base.facts[k] = { ok: Math.max(0, Number(v.ok) || 0), bad: Math.max(0, Number(v.bad) || 0) };
+        }
+      }
+    }
+    if (p.soloFacts && typeof p.soloFacts === "object" && !Array.isArray(p.soloFacts)) {
+      for (const [k, v] of Object.entries(p.soloFacts)) {
+        if (/^\d+x\d+$/.test(k) && v && typeof v === "object") {
+          base.soloFacts[k] = { ok: Math.max(0, Number(v.ok) || 0), bad: Math.max(0, Number(v.bad) || 0) };
+        }
+      }
+    }
+    // Compatibilidad: las versiones anteriores solo guardaban el historial agregado.
+    // Se usa como punto de partida del progreso individual en modo solitario.
+    if (!p.soloFacts) base.soloFacts = Object.assign({}, base.facts);
+    if (p.playerFacts && typeof p.playerFacts === "object" && !Array.isArray(p.playerFacts)) {
+      for (const playerId of ["p1", "p2"]) {
+        const source = p.playerFacts[playerId];
+        if (source && typeof source === "object" && !Array.isArray(source)) {
+          for (const [k, v] of Object.entries(source)) {
+            if (/^\d+x\d+$/.test(k) && v && typeof v === "object") {
+              base.playerFacts[playerId][k] = { ok: Math.max(0, Number(v.ok) || 0), bad: Math.max(0, Number(v.bad) || 0) };
+            }
+          }
+        }
+      }
+    }
+    if (p.mastery && typeof p.mastery === "object" && !Array.isArray(p.mastery)) {
+      for (let n = 1; n <= 12; n++) {
+        const m = p.mastery[n] || {};
+        base.mastery[n] = { seen: Math.max(0, Number(m.seen) || 0), correct: Math.max(0, Number(m.correct) || 0),
+          wrong: Math.max(0, Number(m.wrong) || 0), consecutiveFails: Math.max(0, Number(m.consecutiveFails) || 0) };
+      }
+    }
+    if (p.circuitRecords && typeof p.circuitRecords === "object" && !Array.isArray(p.circuitRecords)) {
+      for (const name of CIRCUITS) base.circuitRecords[name] = Math.max(0, Number(p.circuitRecords[name]) || 0);
+    }
+    if (p.factTimes && typeof p.factTimes === "object") {
+      for (const id of ["solo", "p1", "p2"]) {
+        const source = p.factTimes[id];
+        if (source && typeof source === "object") for (const [k,v] of Object.entries(source))
+          if (/^\d+x\d+$/.test(k) && v && typeof v === "object") base.factTimes[id][k] = { totalMs: Math.max(0, Number(v.totalMs)||0), count: Math.max(0, Number(v.count)||0) };
+      }
+    }
+    base.version = 6;
+    return base;
+  } catch (e) { return base; }
+}
+function writeSave(s) {
+  try { if (typeof syncActiveLearner === "function") syncActiveLearner(s); localStorage.setItem(KEY, JSON.stringify(s)); return true; }
+  catch (e) { console.warn("No fue posible guardar el progreso localmente.", e); return false; }
+}
+
+let save = loadSave();
+try {
+  const ruletaPilot = detectRuletaPilotName();
+  applyRuletaPilotName(ruletaPilot.name, { allowEmptyReset: ruletaPilot.hasParam, persist: true });
+} catch (_) {}
+try {
+  const qtRaw = new URLSearchParams(window.location.search).get("table");
+  const qt = Number(qtRaw);
+  if (Number.isInteger(qt) && qt >= 1 && qt <= 12) {
+    save.level = "one";
+    save.table = qt;
+  } else if (qtRaw === "all" || qtRaw === "full") {
+    save.level = "full";
+  }
+} catch (_) {}
+ENV_STAGE_SECONDS = RACE_TIME / ORDER.length;
+let level = save.level;
+let table = save.table;
+let selectedCircuit = save.selectedCircuit;
+let players = [
+  { slot: "p1", name: "P1", z: 0, x: 0, speed: 480, steer: 0, score: 0, bonus: 0, cars: [], question: null, quietUntil: 0, waveId: 1, correct: 0, wrong: 0, streak: 0, color: "#f0a202" },
+  { slot: "p2", name: "P2", z: 0, x: 0, speed: 480, steer: 0, score: 0, bonus: 0, cars: [], question: null, quietUntil: 0, waveId: 1, correct: 0, wrong: 0, streak: 0, color: "#4a90d9" }
+];
+let currentPlayer = 0;
+let multiplayer = false;
+let gameMode = save.gameMode || (save.practice ? "practice" : "race");
+let practiceMode = gameMode === "practice";
+let sessionAttempts = 0, sessionCorrect = 0, sessionResponseMs = 0, sessionTimedAnswers = 0;
+let phase = "menu", touch = 0, touchP1 = 0, touchP2 = 0;
+let questionStartedAt = 0;
+let touchLeft = false, touchRight = false, touchP1Left = false, touchP1Right = false, touchP2Left = false, touchP2Right = false;
+let playerZ = 0, playerX = 0, speed = 0, steer = 0;
+let particles = []; // general particles (dust, sparks, snow extra)
+let snowParticles = [];
+let fogDensity = 0;
+let cars = [], hearts = 3, bonus = 0, correct = 0, wrong = 0;
+let streak = 0, bestStreak = 0, daysCleared = 0, nextDayAt = DAY, quietUntil = 0, waveId = 1, turbo = 0, invuln = 0, shake = 0, crashTimer = 0;
+let question = null, banner = null, isRecord = false, attractZ = 800, time = 0;
+const keys = new Set();
+let audioCtx = null, osc = null, gain = null;
+
+function unlock() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    osc = audioCtx.createOscillator();
+    gain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+    osc.type = "sawtooth"; osc.frequency.value = 52;
+    filter.type = "lowpass"; filter.frequency.value = 220;
+    gain.gain.value = 0.0001;
+    osc.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); osc.start();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+}
+function blip(freq, dur, type, vol) {
+  if (!audioCtx || !save.sound) return;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  const f = audioCtx.createBiquadFilter();
+  f.type = "lowpass";
+  f.frequency.value = 1800;
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  g.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.15));
+  o.connect(f); f.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + (dur || 0.15));
+}
+function crashSound() {
+  if (!audioCtx || !save.sound) return;
+  const now = audioCtx.currentTime;
+  // Golpe corto de carrocería + vibración grave y chirrido metálico descendente.
+  const impact = audioCtx.createOscillator(), body = audioCtx.createOscillator();
+  const g1 = audioCtx.createGain(), g2 = audioCtx.createGain();
+  const f1 = audioCtx.createBiquadFilter(), f2 = audioCtx.createBiquadFilter();
+  impact.type = "triangle"; impact.frequency.setValueAtTime(190, now); impact.frequency.exponentialRampToValueAtTime(48, now + 0.22);
+  body.type = "sawtooth"; body.frequency.setValueAtTime(92, now); body.frequency.exponentialRampToValueAtTime(32, now + 0.32);
+  f1.type = "lowpass"; f1.frequency.value = 900; f2.type = "lowpass"; f2.frequency.value = 260;
+  g1.gain.setValueAtTime(0.19, now); g1.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  g2.gain.setValueAtTime(0.13, now); g2.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+  impact.connect(f1); f1.connect(g1); g1.connect(audioCtx.destination);
+  body.connect(f2); f2.connect(g2); g2.connect(audioCtx.destination);
+  impact.start(now); body.start(now); impact.stop(now + 0.25); body.stop(now + 0.35);
+}
+function engineSound() {
+  if (!gain || !osc || !audioCtx) return;
+  if (!save.sound) {
+    gain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.05);
+    return;
+  }
+  const on = phase === "play";
+  const activeSpeed = multiplayer ? Math.max(players[0]?.speed || 0, players[1]?.speed || 0) : speed;
+  const sKey = environmentScene().key;
+  gain.gain.setTargetAtTime(on ? Math.min(0.038, 0.01 + activeSpeed / 30000) : 0.0001, audioCtx.currentTime, 0.09);
+  osc.frequency.setTargetAtTime(42 + activeSpeed * 0.085 + (sKey === "snow" ? -10 : 0) + ((sKey === "night" || sKey === "midnight") ? -3 : 0), audioCtx.currentTime, 0.1);
+}
+
+</script>
+<script>
+const TABLES = Array.from({ length: 12 }, (_, i) => i + 1);
+const mastery = {};
+TABLES.forEach(t => {
+  const m = save.mastery[t] || {};
+  mastery[t] = { seen: Math.max(0, Number(m.seen) || 0), correct: Math.max(0, Number(m.correct) || 0),
+    wrong: Math.max(0, Number(m.wrong) || 0), consecutiveFails: Math.max(0, Number(m.consecutiveFails) || 0) };
+});
+
+// Programación pedagógica: cada piloto tiene su propia bolsa y cola de refuerzo.
+// En solitario se recuperan los hechos débiles guardados; en multijugador cada
+// jugador aprende de sus propios aciertos y errores durante la sesión.
+const schedulerContexts = new Map();
+function schedulerFor(id = "solo") {
+  const key = String(id || "solo");
+  if (!schedulerContexts.has(key)) {
+    const reinforcementQueue = [];
+    const storedFacts = key === "solo" ? (save.soloFacts || save.facts || {}) : ((save.playerFacts && save.playerFacts[key]) || {});
+    Object.entries(storedFacts).forEach(([factKey, value]) => {
+      const match = /^(\d+)x(\d+)$/.exec(factKey);
+      if (match && value && Number(value.bad) > Number(value.ok)) {
+        reinforcementQueue.push({ key: factKey, a: Number(match[1]), b: Number(match[2]), successes: 0, due: 0, reserved: false, priority: Number(value.bad) - Number(value.ok) });
+      }
+    });
+    schedulerContexts.set(key, { tableCycle: [], tableCycleKey: "", lastTable: null, multiplierCycles: new Map(), answeredFacts: 0, reinforcementQueue });
+  }
+  return schedulerContexts.get(key);
+}
+function shuffle(values) {
+  const out = values.slice();
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
+function activeTables() {
+  if (level === "one") return [Math.max(1, Math.min(12, Number(table) || 2))];
+  if (level === "easy") return TABLES.filter(t => t <= 5);
+  if (level === "mid") return TABLES.filter(t => t <= 8);
+  return TABLES.slice();
+}
+function getPriorityTable(schedulerId = "solo") {
+  const scheduler = schedulerFor(schedulerId);
+  const allowed = activeTables();
+  const key = allowed.join(",");
+  if (scheduler.tableCycleKey !== key || scheduler.tableCycle.length === 0) {
+    scheduler.tableCycleKey = key;
+    if (save.adaptiveMode !== false) {
+      const facts = schedulerId === "solo" ? (save.soloFacts || save.facts || {}) : (save.playerFacts?.[schedulerId] || {});
+      const ranked = allowed.map(t => { const st = tableProgress(facts, t); const confidence = st.attempts ? st.accuracy : 0.5; const sample = Math.min(1, st.attempts / 8); return { t, priority: (1-confidence) * sample + (st.covered < 12 ? 0.08 : 0) + Math.random()*0.035 }; });
+      scheduler.tableCycle = ranked.sort((a,b)=>b.priority-a.priority).map(x=>x.t);
+    } else scheduler.tableCycle = shuffle(allowed);
+    if (allowed.length > 1 && scheduler.tableCycle.length && scheduler.tableCycle[0] === scheduler.lastTable) {
+      [scheduler.tableCycle[0], scheduler.tableCycle[1]] = [scheduler.tableCycle[1], scheduler.tableCycle[0]];
+    }
+  }
+  const next = scheduler.tableCycle.shift();
+  scheduler.lastTable = next;
+  return next;
+}
+function nextMultiplier(tableNumber, schedulerId = "solo") {
+  const cycles = schedulerFor(schedulerId).multiplierCycles;
+  let cycle = cycles.get(tableNumber) || [];
+  if (!cycle.length) cycle = shuffle(Array.from({ length: 12 }, (_, i) => i + 1));
+  const value = cycle.shift();
+  cycles.set(tableNumber, cycle);
+  return value;
+}
+function reinforcementFor(tableNumber, schedulerId = "solo") {
+  const scheduler = schedulerFor(schedulerId);
+  const item = scheduler.reinforcementQueue
+    .filter(x => x.a === tableNumber && !x.reserved && x.due <= scheduler.answeredFacts)
+    .sort((a, b) => b.priority - a.priority || a.due - b.due)[0];
+  if (!item) return null;
+  item.reserved = true;
+  return item;
+}
+function makeQuestion(schedulerId = "solo") {
+  const table = getPriorityTable(schedulerId);
+  const reinforcement = reinforcementFor(table, schedulerId);
+  const mult = reinforcement ? reinforcement.b : nextMultiplier(table, schedulerId);
+  const a = table, b = mult;
+  const answer = a * b;
+  const pool = new Set();
+  [answer + a, answer - a, answer + b, answer - b, (a + 1) * b, a * (b + 1), a + b, answer + 1, answer - 1].forEach((n) => {
+    if (n > 0 && n !== answer && n <= 200) pool.add(n);
+  });
+  let extra = 1;
+  while (pool.size < 3) { const n = answer + extra * 3; if (n > 0 && n !== answer && n <= 200) pool.add(n); extra++; }
+  const distractors = shuffle(Array.from(pool));
+  const opts = shuffle([answer].concat(distractors.slice(0, 3)));
+  return { a, b, answer, options: opts, table, reinforcementKey: reinforcement ? reinforcement.key : null, schedulerId: String(schedulerId || "solo") };
+}
+
+function score() { 
+  if (phase === "menu") return 0;
+  const base = Math.floor(playerZ / 40);
+  const lapBonus = Math.floor(playerZ / DAY) * 80;
+  const champBonus = gameMode === "championship" ? correct * 10 : 0;
+  return base + bonus + lapBonus + correct * 25 + champBonus;
+}
+function commit() {
+  const circ = CIRCUITS[selectedCircuit % CIRCUITS.length];
+  if (!save.circuitRecords) save.circuitRecords = {};
+  let result = score();
+  if (multiplayer) {
+    const scores = players.map(p => Math.max(0, Math.floor(p.score)));
+    result = Math.max(...scores);
+    save.lastMultiplayer = { circuit: circ, players: players.map((p, i) => ({ name: p.name, score: scores[i], correct: p.correct, wrong: p.wrong })) };
+  }
+  if (result > (save.best || 0)) { save.best = result; isRecord = true; }
+  if (result > (save.circuitRecords[circ] || 0)) save.circuitRecords[circ] = result;
+  save.level = level; save.table = table; save.practice = practiceMode; save.gameMode = gameMode; save.selectedCircuit = selectedCircuit;
+  save.mastery = {};
+  TABLES.forEach(t => { save.mastery[t] = { ...mastery[t] }; });
+  writeSave(save);
+}
+function recordFact(a, b, ok, reinforcementKey, schedulerId = "solo", responseMs = 0) {
+  const k = a + "x" + b;
+  sessionAttempts++; if (ok) sessionCorrect++;
+  const measured = Math.max(0, Math.min(120000, Number(responseMs) || 0));
+  if (measured > 0) { sessionResponseMs += measured; sessionTimedAnswers++; }
+  const prev = save.facts[k] || { ok: 0, bad: 0 };
+  save.facts[k] = ok ? { ok: prev.ok + 1, bad: prev.bad } : { ok: prev.ok, bad: prev.bad + 1 };
+  if (schedulerId === "solo") {
+    if (!save.soloFacts) save.soloFacts = {};
+    const soloPrev = save.soloFacts[k] || { ok: 0, bad: 0 };
+    save.soloFacts[k] = ok ? { ok: soloPrev.ok + 1, bad: soloPrev.bad } : { ok: soloPrev.ok, bad: soloPrev.bad + 1 };
+  }
+  if (schedulerId === "p1" || schedulerId === "p2") {
+    if (!save.playerFacts) save.playerFacts = { p1: {}, p2: {} };
+    if (!save.playerFacts[schedulerId]) save.playerFacts[schedulerId] = {};
+    const playerPrev = save.playerFacts[schedulerId][k] || { ok: 0, bad: 0 };
+    save.playerFacts[schedulerId][k] = ok ? { ok: playerPrev.ok + 1, bad: playerPrev.bad } : { ok: playerPrev.ok, bad: playerPrev.bad + 1 };
+  }
+  if (!save.factTimes) save.factTimes = { solo: {}, p1: {}, p2: {} };
+  const timingId = schedulerId === "p1" || schedulerId === "p2" ? schedulerId : "solo";
+  if (!save.factTimes[timingId]) save.factTimes[timingId] = {};
+  const timing = save.factTimes[timingId][k] || { totalMs: 0, count: 0 };
+  const safeMs = Math.max(0, Math.min(120000, Number(responseMs) || 0));
+  if (safeMs > 0) { timing.totalMs += safeMs; timing.count++; }
+  save.factTimes[timingId][k] = timing;
+  const scheduler = schedulerFor(schedulerId);
+  scheduler.answeredFacts++;
+  let item = scheduler.reinforcementQueue.find(x => x.key === k);
+  if (!item && !ok) {
+    item = { key: k, a: Number(a), b: Number(b), successes: 0, due: scheduler.answeredFacts + 2, reserved: false, priority: 1 };
+    scheduler.reinforcementQueue.push(item);
+  } else if (item) {
+    item.reserved = false;
+    if (ok) {
+      item.successes++;
+      if (item.successes >= 2) scheduler.reinforcementQueue.splice(scheduler.reinforcementQueue.indexOf(item), 1);
+      else item.due = scheduler.answeredFacts + 3;
+    } else {
+      item.successes = 0;
+      item.due = scheduler.answeredFacts + 2;
+      item.priority++;
+    }
+  }
+  if (reinforcementKey && reinforcementKey !== k) {
+    const reserved = scheduler.reinforcementQueue.find(x => x.key === reinforcementKey);
+    if (reserved) reserved.reserved = false;
+  }
+  save = Object.assign({}, save);
+  writeSave(save);
+}
+function statusLabel(key) {
+  if (key === "mastered") return txt("Dominada", "Mastered");
+  if (key === "reinforce") return txt("Reforzar", "Practice");
+  if (key === "progress") return txt("En progreso", "In progress");
+  return txt("Sin datos", "No data");
+}
+function tableProgress(facts, tableNumber) {
+  let ok = 0, bad = 0, covered = 0, weakFacts = 0;
+  for (let multiplier = 1; multiplier <= 12; multiplier++) {
+    const fact = facts && facts[tableNumber + "x" + multiplier];
+    if (!fact) continue;
+    const factOk = Math.max(0, Number(fact.ok) || 0);
+    const factBad = Math.max(0, Number(fact.bad) || 0);
+    if (factOk + factBad > 0) covered++;
+    ok += factOk; bad += factBad;
+    if (factBad > factOk) weakFacts++;
+  }
+  const attempts = ok + bad, accuracy = attempts ? ok / attempts : 0;
+  let statusKey = "none";
+  if (attempts) {
+    if (covered >= 8 && attempts >= 10 && accuracy >= 0.8 && weakFacts === 0) statusKey = "mastered";
+    else if (weakFacts > 0 || (attempts >= 3 && accuracy < 0.6)) statusKey = "reinforce";
+    else statusKey = "progress";
+  }
+  const timingMap = (facts === save.playerFacts?.p1) ? save.factTimes?.p1 : (facts === save.playerFacts?.p2) ? save.factTimes?.p2 : save.factTimes?.solo;
+  let totalMs = 0, timedCount = 0;
+  for (let multiplier = 1; multiplier <= 12; multiplier++) { const t = timingMap && timingMap[tableNumber + "x" + multiplier]; if (t) { totalMs += Number(t.totalMs)||0; timedCount += Number(t.count)||0; } }
+  return { ok, bad, attempts, covered, accuracy, statusKey, status: statusLabel(statusKey), avgMs: timedCount ? totalMs / timedCount : 0 };
+}
+
+function waveValues(q) {
+  const wrongs = [];
+  q.options.forEach((n) => { if (n !== q.answer && wrongs.indexOf(n) < 0) wrongs.push(n); });
+  let extra = 1;
+  while (wrongs.length < 2) { const n = q.answer + extra * 3; if (n !== q.answer) wrongs.push(n); extra++; }
+  const vals = [q.answer, wrongs[0], wrongs[1]];
+  for (let i = vals.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = vals[i]; vals[i] = vals[j]; vals[j] = t; }
+  return vals;
+}
+function speakQuestion() {
+  if (!question || !save.voice || !window.speechSynthesis) return;
+  const text = lang === "en"
+    ? ("What is " + question.a + " times " + question.b + "?")
+    : ("¿Cuánto es " + question.a + " por " + question.b + "?");
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang === "en" ? "en-US" : "es-CO";
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+function freshQuestion() {
+  question = makeQuestion();
+  speakQuestion();
+}
+function chosenLane(rel) {
+  if (Math.abs(rel) < 0.65) return 0;
+  if (rel > 0.28) return 0.7;
+  if (rel < -0.28) return -0.7;
+  return null;
+}
+
+</script>
+<script>
+// Progresión, recompensas, perfil local, panel docente e informes.
+let loggedSession = false;
+let currentDashSection = "progress";
+const GARAGE_COLORS = ["#f0a202", "#d4532b", "#4a90d9", "#62b36f", "#e8e8e8", "#a66de0"];
+const ACHIEVEMENTS = [
+  ["first-correct", "Primera victoria", "Resuelve correctamente una operación.", "First victory", "Solve one multiplication fact correctly."],
+  ["ten-correct", "Diez aciertos", "Alcanza diez respuestas correctas acumuladas.", "Ten hits", "Reach ten cumulative correct answers."],
+  ["fifty-correct", "Piloto constante", "Alcanza cincuenta respuestas correctas.", "Steady driver", "Reach fifty correct answers."],
+  ["hundred-correct", "Centurión matemático", "Alcanza cien respuestas correctas.", "Math centurion", "Reach one hundred correct answers."],
+  ["streak-five", "Racha de cinco", "Consigue cinco aciertos seguidos.", "Five streak", "Get five correct answers in a row."],
+  ["table-master", "Tabla dominada", "Domina al menos una tabla completa.", "Table mastered", "Master at least one complete table."],
+  ["five-sessions", "Constancia", "Completa cinco sesiones.", "Consistency", "Complete five race sessions."],
+  ["clean-session", "Carrera limpia", "Termina una sesión sin errores.", "Clean race", "Finish a session with zero mistakes."],
+  ["season-champion", "Campeonato completado", "Completa una temporada de ocho carreras.", "Season champion", "Complete an eight-race season."],
+  ["accuracy-90", "Precisión de élite", "Alcanza al menos 90% de precisión en una sesión.", "Elite accuracy", "Reach at least 90% accuracy in a session."],
+  ["ten-tables-covered", "Explorador de tablas", "Responde al menos una vez las doce operaciones de diez tablas.", "Table explorer", "Answer all twelve facts across ten tables."]
+];
+function achTitle(item) { return item ? (lang === "en" ? item[3] : item[1]) : ""; }
+function achDesc(item) { return item ? (lang === "en" ? item[4] : item[2]) : ""; }
+function awardProgress(event, data = {}) {
+  save.achievements = Array.isArray(save.achievements) ? save.achievements : [];
+  const unlock = (id) => {
+    if (!save.achievements.includes(id)) {
+      save.achievements.push(id);
+      const found = ACHIEVEMENTS.find(a => a[0] === id);
+      const label = found ? achTitle(found) : id;
+      banner = { text: txt("¡Medalla desbloqueada!", "Medal unlocked!"), sub: label, ok: true, left: 2.5 };
+      blip(740, .13, "triangle", .06);
+      setTimeout(() => { if (phase === "play") banner = { text: txt("¡Medalla desbloqueada!", "Medal unlocked!"), sub: label, ok: true, left: 2.5 }; }, 650);
+    }
+  };
+  const total = Number(save.careerCorrect) || 0;
+  if (total >= 1) unlock("first-correct");
+  if (total >= 10) unlock("ten-correct");
+  if (total >= 50) unlock("fifty-correct");
+  if (total >= 100) unlock("hundred-correct");
+  if (event === "correct" && Number(data.streak) >= 5) unlock("streak-five");
+  const learnerMaps = [save.soloFacts || save.facts || {}, save.playerFacts?.p1 || {}, save.playerFacts?.p2 || {}];
+  if (learnerMaps.some(facts => TABLES.some(t => tableProgress(facts, t).statusKey === "mastered"))) unlock("table-master");
+  if ((save.sessions || 0) >= 5) unlock("five-sessions");
+  if ((save.championship?.completed || []).length > 0) unlock("season-champion");
+  writeSave(save);
+}
+function logFinishedSession() {
+  if (loggedSession || phase !== "over") return;
+  loggedSession = true;
+  const sessionCorrectTotal = multiplayer ? players.reduce((n,p)=>n+p.correct,0) : correct;
+  const sessionWrongTotal = multiplayer ? players.reduce((n,p)=>n+p.wrong,0) : wrong;
+  const modeMap = {
+    race: txt("Carrera clásica", "Classic Race"),
+    precision: txt("Precisión", "Precision"),
+    timeTrial: txt("Contrarreloj", "Time Trial"),
+    practice: txt("Práctica libre", "Free Practice"),
+    championship: txt("Campeonato", "Championship")
+  };
+  const record = {
+    date: new Date().toISOString(), profile: save.profileName || "Piloto", circuit: circuitLabel(selectedCircuit),
+    mode: (multiplayer ? txt("Multijugador · ", "Multiplayer · ") : "") + (modeMap[gameMode] || txt("Carrera", "Race")),
+    score: multiplayer ? Math.max(...players.map(p => Math.floor(p.score))) : score(),
+    correct: sessionCorrectTotal,
+    wrong: sessionWrongTotal,
+    duration: RACE_TIME,
+    group: save.groupName || "Grupo general",
+    accuracy: (sessionCorrectTotal + sessionWrongTotal ? Math.round(sessionCorrectTotal/(sessionCorrectTotal+sessionWrongTotal)*100) : 0),
+    avgResponseMs: sessionTimedAnswers ? Math.round(sessionResponseMs/sessionTimedAnswers) : 0
+  };
+  save.sessionHistory = (Array.isArray(save.sessionHistory) ? save.sessionHistory : []).concat(record).slice(-30);
+  save.championship = save.championship || { points: 0, rounds: 0, results: [] };
+  const championship = save.championship;
+  let roundPoints = Math.min(25, Math.max(5, Math.floor(record.score / 80)));
+  if (gameMode === "championship") roundPoints = Math.round(roundPoints * 1.5);
+  if (multiplayer) {
+    const [a,b] = players.map(p=>Math.floor(p.score));
+    const mult = gameMode === "championship" ? 1.5 : 1;
+    const p1Award = Math.round((a===b ? 18 : (a>b ? 25 : 15)) * mult), p2Award = Math.round((a===b ? 18 : (b>a ? 25 : 15)) * mult);
+    championship.p1Points = (championship.p1Points||0) + p1Award; championship.p2Points = (championship.p2Points||0) + p2Award;
+    roundPoints = p1Award + p2Award;
+    championship.results = (championship.results||[]).concat({round:(championship.rounds||0)+1, p1:a, p2:b, p1Points:p1Award, p2Points:p2Award, winner:a===b?txt("Empate","Tie"):(a>b?pilot1Short(10):"P2")}).slice(-8);
+  } else championship.results = (championship.results||[]).concat({round:(championship.rounds||0)+1, score:record.score, points:roundPoints}).slice(-8);
+  championship.points = (championship.points||0) + roundPoints; championship.rounds = (championship.rounds||0) + 1;
+  if (championship.rounds >= 8) {
+    championship.completed = (championship.completed||[]).concat({points:championship.points, p1Points:championship.p1Points||0, p2Points:championship.p2Points||0, completedAt:new Date().toISOString(), results:(championship.results||[]).slice()}).slice(-10);
+    championship.points = 0; championship.p1Points = 0; championship.p2Points = 0; championship.rounds = 0; championship.results = [];
+    if (typeof awardProgress === "function") awardProgress("season", {});
+  }
+  save.careerPoints = (save.careerPoints || 0) + Math.max(0, record.score);
+  if (record.wrong === 0 && record.correct > 0) awardProgress("clean-session", {});
+  if (record.accuracy >= 90 && record.correct >= 10) awardProgress("accuracy-90", {});
+  const activeFacts=save.soloFacts||save.facts||{};
+  const coveredTables=TABLES.filter(t=>tableProgress(activeFacts,t).covered>=12).length;
+  if (coveredTables>=10) awardProgress("ten-tables-covered", {});
+  if (typeof writeSave === "function") writeSave(save);
+}
+function showDashboard(section = "progress") {
+  const modal = $("dashboard"), content = $("dashboardContent");
+  if (!modal || !content) return;
+  currentDashSection = section;
+  modal.classList.remove("hide");
+  renderDashboard(section);
+}
+function closeDashboard() { $("dashboard")?.classList.add("hide"); }
+function makeEl(tag, cls, text) { const el = document.createElement(tag); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; return el; }
+function renderDashboard(section = "progress") {
+  currentDashSection = section;
+  const content = $("dashboardContent"); if (!content) return;
+  content.innerHTML = "";
+  const nav = makeEl("div", "dash-nav");
+  [
+    ["progress", txt("Aprendizaje", "Learning")],
+    ["awards", txt("Medallas", "Medals")],
+    ["career", txt("Carrera", "Career")],
+    ["teacher", txt("Profesor", "Teacher")],
+    ["garage", txt("Garaje", "Garage")]
+  ].forEach(([id,label])=>{
+    const b=makeEl("button", id===section?"on":"",label); b.type="button"; b.onclick=()=>renderDashboard(id); nav.appendChild(b);
+  });
+  content.appendChild(nav);
+  if (section === "progress") renderLearning(content);
+  if (section === "awards") renderAwards(content);
+  if (section === "career") renderCareer(content);
+  if (section === "teacher") renderTeacher(content);
+  if (section === "garage") renderGarage(content);
+}
+function renderLearning(root, playerId = (multiplayer ? "p1" : "solo")) {
+  const chooser=makeEl("label","",txt("Consultar progreso de: ", "View progress for: ")); const select=makeEl("select");
+  [["solo",txt("Solitario","Solo") + " · " + pilot1Short(14)],["p1",txt("Piloto 1","Pilot 1") + " · " + pilot1Short(14)],["p2",txt("Jugador 2","Player 2")]].forEach(([v,l])=>{const o=makeEl("option","",l);o.value=v;select.appendChild(o)});select.value=playerId;
+  select.onchange=()=>renderDashboardLearning(select.value);chooser.appendChild(select);root.appendChild(chooser);
+  const name = makeEl("p","muted",txt("Piloto 1: ","Pilot 1: ")+pilot1Name()+txt(" · Los datos se guardan en este dispositivo."," · Data is saved locally on this device.")); root.appendChild(name);
+  const facts = playerId === "solo" ? (save.soloFacts || save.facts || {}) : (save.playerFacts?.[playerId] || {});
+  const grid = makeEl("div","learning-grid");
+  TABLES.forEach(t=>{
+    const st=tableProgress(facts,t), card=makeEl("div","learning-card");
+    const head=makeEl("div","learning-head"); head.append(makeEl("b","",txt("Tabla ","Table ")+t),makeEl("span",st.statusKey==="mastered"?"status-good":st.statusKey==="reinforce"?"status-warn":"status-neutral",st.status));
+    const bar=makeEl("div","learning-track"); const fill=makeEl("i"); fill.style.width=Math.round(st.accuracy*100)+"%"; bar.appendChild(fill);
+    const avg=st.avgMs?((st.avgMs/1000).toFixed(1)+txt(" s promedio"," s avg")):txt("Tiempo: aún sin datos","Time: no data yet");
+    card.append(head,bar,makeEl("small","",st.covered+"/12 "+txt("operaciones","facts")+" · "+st.ok+" "+txt("aciertos","hits")+" / "+st.attempts+" "+txt("intentos","tries")),makeEl("small","muted",avg)); grid.appendChild(card);
+  });
+  root.appendChild(grid);
+  const help=makeEl("p","tiny",txt("Dominada exige al menos 8 operaciones distintas, 10 intentos, 80% de aciertos y ninguna operación con más errores que aciertos. El tiempo es orientativo, no se usa para penalizar al estudiante.","Mastered requires at least 8 distinct facts, 10 tries, 80% accuracy, and no fact with more errors than hits. Response time is advisory only.")); root.appendChild(help);
+  root.appendChild(makeEl("p","muted",txt("Cada perfil conserva sus operaciones, precisión y tiempos de respuesta de forma independiente.","Each profile keeps its own facts, accuracy, and response times separately.")));
+}
+function renderDashboardLearning(playerId) { const root=$("dashboardContent"); if(!root)return; root.innerHTML=""; const nav=makeEl("div","dash-nav"); [["progress",txt("Aprendizaje","Learning")],["awards",txt("Medallas","Medals")],["career",txt("Carrera","Career")],["teacher",txt("Profesor","Teacher")],["garage",txt("Garaje","Garage")]].forEach(([id,label])=>{const b=makeEl("button",id==="progress"?"on":"",label);b.onclick=()=>renderDashboard(id);nav.appendChild(b);});root.appendChild(nav);renderLearning(root,playerId);}
+function renderAwards(root) {
+  const unlocked=save.achievements||[]; const grid=makeEl("div","award-grid");
+  ACHIEVEMENTS.forEach((item)=>{const id=item[0], title=achTitle(item), desc=achDesc(item); const card=makeEl("div","award-card "+(unlocked.includes(id)?"earned":"locked"));card.append(makeEl("b","",(unlocked.includes(id)?"🏅 ":"🔒 ")+title),makeEl("small","",desc));grid.appendChild(card);});
+  root.appendChild(grid); root.appendChild(makeEl("p","muted",txt("Las medallas premian el aprendizaje y la constancia; no se desbloquean por responder deprisa.","Medals reward learning and consistency; they are not locked behind fast reaction speed.")));
+}
+function renderCareer(root) {
+  const stats=makeEl("div","stats");
+  [[txt("Sesiones","Sessions"),save.sessions||0],[txt("Aciertos","Hits"),save.careerCorrect||0],[txt("Errores","Mistakes"),save.careerWrong||0],[txt("Puntos de carrera","Career pts"),save.careerPoints||0],[txt("Récord","Record"),save.best||0],[txt("Medallas","Medals"),(save.achievements||[]).length]].forEach(([k,v])=>{const d=makeEl("div");d.append(makeEl("span","tiny",k),makeEl("b","",String(v)));stats.appendChild(d);}); root.appendChild(stats);
+  root.appendChild(makeEl("h3","",txt("Campeonato · temporada de 8 rondas","Championship · 8-round season")));
+  root.appendChild(makeEl("p","history-row",txt("Puntos de temporada: ","Season points: ")+(save.championship?.points||0)+txt(" · Rondas: "," · Rounds: ")+(save.championship?.rounds||0)+"/8"));
+  if(multiplayer) root.appendChild(makeEl("p","history-row",txt("Clasificación actual · P1: ","Standings · P1: ")+(save.championship?.p1Points||0)+" pts · P2: "+(save.championship?.p2Points||0)+" pts"));
+  (save.championship?.completed||[]).slice().reverse().forEach((season)=>root.appendChild(makeEl("p","history-row",txt("Temporada completada · ","Season completed · ")+season.points+txt(" puntos · "," pts · ")+new Date(season.completedAt).toLocaleDateString())));
+  (save.championship?.results||[]).forEach(r=>root.appendChild(makeEl("p","history-row",r.winner?txt("Ronda ","Round ")+r.round+" · "+r.winner+" · P1 "+r.p1+" / P2 "+r.p2:txt("Ronda ","Round ")+r.round+" · "+r.score+txt(" puntos · +"," pts · +")+r.points+txt(" campeonato"," champ"))));
+  root.appendChild(makeEl("h3","",txt("Últimas sesiones","Recent sessions")));
+  const history=(save.sessionHistory||[]).slice().reverse();
+  if(!history.length) root.appendChild(makeEl("p","muted",txt("Aún no hay carreras terminadas.","No finished races yet.")));
+  history.slice(0,8).forEach(r=>root.appendChild(makeEl("p","history-row",new Date(r.date).toLocaleString()+" · "+(r.group||save.groupName||"Grupo general")+" · "+r.circuit+" · "+(r.mode||txt("Carrera","Race"))+" · "+r.score+" pts · "+r.correct+"✓ / "+r.wrong+"✕ · "+txt("precisión ","acc ")+(r.accuracy??0)+"% · "+(r.avgResponseMs? r.avgResponseMs+" ms": txt("sin tiempos","no timing")))));
+  const actions=makeEl("div","dash-actions");
+  const json=makeEl("button","ghost",txt("Exportar respaldo completo (JSON)","Export full backup (JSON)"));json.onclick=exportProgress;
+  const csv=makeEl("button","ghost",txt("Descargar informe para docente (CSV)","Download teacher report (CSV)"));csv.onclick=exportReport;
+  const imp=makeEl("button","ghost",txt("Importar respaldo JSON","Import JSON backup"));imp.onclick=()=>$("importProgress").click();
+  actions.append(json,csv,imp);root.appendChild(actions);
+}
+function runTechnicalDiagnostics(){
+  let storage=false;try{const k="__enduro_diag__";localStorage.setItem(k,"1");storage=localStorage.getItem(k)==="1";localStorage.removeItem(k);}catch(e){}
+  return [
+    {label:txt("Canvas 2D disponible","Canvas 2D available"),ok:!!(canvas&&ctx)},
+    {label:txt("Almacenamiento local disponible","Local storage available"),ok:storage},
+    {label:txt("16 circuitos configurados","16 circuits configured"),ok:Array.isArray(CIRCUITS)&&CIRCUITS.length===16},
+    {label:txt("16 trazados geométricos","16 track shapes"),ok:Array.isArray(CIRCUIT_SHAPES)&&CIRCUIT_SHAPES.length===16},
+    {label:txt("Módulo de preguntas adaptativas","Adaptive question engine"),ok:typeof makeQuestion==="function"&&typeof recordFact==="function"},
+    {label:txt("Módulo de progreso y exportación","Progress & export module"),ok:typeof writeSave==="function"&&typeof exportReport==="function"},
+    {label:txt("Controles de carrera","Race controls"),ok:typeof startRace==="function"&&typeof pauseRace==="function"&&typeof resumeRace==="function"},
+    {label:txt("Colisión correcta/incorrecta","Correct/wrong collision"),ok:typeof resolveHit==="function"&&typeof hitSplit==="function"},
+    {label:txt("Multijugador con dos estados independientes","Two-player split state"),ok:Array.isArray(players)&&players.length===2&&players[0]!==players[1]&&Array.isArray(players[0].cars)&&Array.isArray(players[1].cars)},
+    {label:txt("Ciclo ambiental sincronizado","Synced weather & day cycle"),ok:Array.isArray(ORDER)&&ORDER.length>=6&&typeof environmentScene==="function"},
+    {label:txt("Minimapa y trazado compartido","Minimap & shared geometry"),ok:typeof drawMiniMap==="function"&&typeof drawRaceMap==="function"&&typeof circuitFor==="function"},
+    {label:txt("Perfiles locales de estudiantes","Local student profiles"),ok:Array.isArray(save.learners)&&typeof save.activeLearnerId==="string"},
+    {label:txt("Exportación CSV y respaldo JSON","CSV & JSON export"),ok:typeof exportReport==="function"&&typeof exportProgress==="function"},
+    {label:txt("Versión de datos compatible","Data schema compatible"),ok:!!save&&typeof save==="object"&&Array.isArray(save.sessionHistory)&&Array.isArray(save.achievements)}
+  ];
+}
+// Centro docente local: cada estudiante conserva sus propios datos de aprendizaje.
+const LEARNER_FIELDS = ["facts","soloFacts","playerFacts","factTimes","mastery","sessionHistory","achievements","sessions","careerCorrect","careerWrong","careerPoints","best","championship","circuitRecords"];
+function learnerSnapshot(s=save) {
+  const snap={}; LEARNER_FIELDS.forEach(k=>{ snap[k]=s[k]===undefined?undefined:JSON.parse(JSON.stringify(s[k])); });
+  return snap;
+}
+function syncActiveLearner(s=save) {
+  if (!s || !Array.isArray(s.learners)) return;
+  const id=s.activeLearnerId||"default";
+  let item=s.learners.find(x=>x.id===id);
+  if (!item) { item={id,name:s.profileName||"Piloto",group:s.groupName||"Grupo general",data:{}}; s.learners.push(item); }
+  item.name=s.profileName||item.name||"Piloto"; item.group=s.groupName||item.group||"Grupo general"; item.data=learnerSnapshot(s);
+}
+function applyLearner(item) {
+  if (!item) return;
+  const data=item.data&&typeof item.data==="object"?item.data:{};
+  LEARNER_FIELDS.forEach(k=>{ if(data[k]!==undefined) save[k]=JSON.parse(JSON.stringify(data[k])); });
+  save.profileName=String(item.name||"Piloto").slice(0,24); save.groupName=String(item.group||"Grupo general").slice(0,40); save.activeLearnerId=item.id;
+  if (!save.facts || Array.isArray(save.facts)) save.facts={};
+  if (!save.soloFacts || Array.isArray(save.soloFacts)) save.soloFacts=save.facts;
+  if (!save.playerFacts || Array.isArray(save.playerFacts)) save.playerFacts={p1:{},p2:{}};
+  if (!save.factTimes || Array.isArray(save.factTimes)) save.factTimes={solo:{},p1:{},p2:{}};
+  if (!Array.isArray(save.sessionHistory)) save.sessionHistory=[];
+  if (!Array.isArray(save.achievements)) save.achievements=[];
+  if (!save.championship || typeof save.championship!=="object") save.championship={points:0,rounds:0,results:[],completed:[],p1Points:0,p2Points:0};
+  TABLES.forEach(t=>{ const m=save.mastery?.[t]||{}; mastery[t]={seen:Number(m.seen)||0,correct:Number(m.correct)||0,wrong:Number(m.wrong)||0,consecutiveFails:Number(m.consecutiveFails)||0}; });
+  level=save.level||"full"; table=Number(save.table)||2; RACE_TIME=Number(save.raceDuration)||180;
+  writeSave(save);
+}
+function addLearner(name, group) {
+  syncActiveLearner(save);
+  const clean=String(name||"").trim().slice(0,24);
+  if(!clean) { showNotice(txt("Escribe el nombre del estudiante.","Enter the student's name."),"warn"); return false; }
+  save.learners=Array.isArray(save.learners)?save.learners:[];
+  if(save.learners.length>=100) { showNotice(txt("El registro local admite hasta 100 perfiles. Exporta los datos antes de crear más.","Local storage supports up to 100 profiles. Export data before adding more."),"warn"); return false; }
+  const id="student-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+  const item={id,name:clean,group:String(group||save.groupName||"Grupo general").trim().slice(0,40)||"Grupo general",data:{}};
+  save.learners.push(item); save.activeLearnerId=id; save.profileName=item.name; save.groupName=item.group;
+  // Perfil nuevo, vacío y aislado del anterior.
+  LEARNER_FIELDS.forEach(k=>{
+    if(k==="facts"||k==="soloFacts"||k==="mastery"||k==="circuitRecords") save[k]={};
+    else if(k==="sessionHistory"||k==="achievements") save[k]=[];
+    else if(k==="playerFacts") save[k]={p1:{},p2:{}};
+    else if(k==="factTimes") save[k]={solo:{},p1:{},p2:{}};
+    else if(k==="championship") save[k]={points:0,rounds:0,results:[],completed:[],p1Points:0,p2Points:0};
+    else save[k]=0;
+  });
+  save.best=0; save.sessions=0; save.careerCorrect=0; save.careerWrong=0; save.careerPoints=0;
+  TABLES.forEach(t=>mastery[t]={seen:0,correct:0,wrong:0,consecutiveFails:0});
+  writeSave(save);
+  showNotice(txt("Perfil creado: ","Profile created: ")+clean,"ok");
+  return true;
+}
+function switchLearner(id) {
+  if(phase==="play"||phase==="pause") { showNotice(txt("Pausa o termina la carrera antes de cambiar de estudiante.","Pause or finish the race before switching student."),"warn"); return false; }
+  syncActiveLearner(save);
+  const target=(save.learners||[]).find(x=>x.id===id); if(!target) return false;
+  applyLearner(target); updateMasteryHUD(); paintMenu();
+  showNotice(txt("Estudiante activo: ","Active student: ")+target.name,"ok");
+  return true;
+}
+function renderLearnerRoster(root) {
+  syncActiveLearner(save);
+  const wrap=makeEl("section","learner-roster");
+  wrap.appendChild(makeEl("h3","",txt("Estudiantes registrados en este dispositivo","Students registered on this device")));
+  wrap.appendChild(makeEl("p","tiny",txt("Cada perfil mantiene separadas sus tablas, tiempos, historial, medallas y récords. Los datos no se sincronizan entre dispositivos ni se envían a un servidor.","Each profile keeps its own tables, timings, history, medals, and records separately on this device.")));
+  const select=makeEl("select");
+  (save.learners||[]).forEach(x=>{const o=makeEl("option","",x.name+" · "+(x.group||txt("Sin grupo","No group")));o.value=x.id;select.appendChild(o);});
+  select.value=save.activeLearnerId||"default";
+  const activate=makeEl("button","ghost",txt("Cambiar estudiante","Switch student")); activate.onclick=()=>{if(switchLearner(select.value))renderDashboard("teacher");};
+  wrap.append(select,activate);
+  const row=makeEl("div","teacher-form");
+  const name=makeEl("input");name.type="text";name.maxLength=24;name.placeholder=txt("Nombre del nuevo estudiante","New student name");name.setAttribute("aria-label",name.placeholder);
+  const group=makeEl("input");group.type="text";group.maxLength=40;group.placeholder=txt("Curso o grupo","Class or group");group.setAttribute("aria-label",group.placeholder);
+  const add=makeEl("button","go",txt("Crear perfil independiente","Create independent profile"));add.onclick=()=>{if(addLearner(name.value,group.value)){renderDashboard("teacher");}};
+  row.append(name,group,add);wrap.appendChild(row);root.appendChild(wrap);
+}
+
+function renderTeacher(root) {
+  renderLearnerRoster(root);
+  const form=makeEl("div","teacher-form");
+  form.appendChild(makeEl("label","",txt("Nombre del estudiante","Student name")));
+  const name=makeEl("input"); name.type="text"; name.maxLength=24; name.value=save.profileName||"Piloto"; name.setAttribute("aria-label",txt("Nombre del estudiante","Student name")); form.appendChild(name);
+  form.appendChild(makeEl("label","",txt("Curso / grupo","Class / group")));
+  const group=makeEl("input"); group.type="text"; group.maxLength=40; group.value=save.groupName||"Grupo general"; group.setAttribute("aria-label",txt("Curso o grupo","Class or group")); form.appendChild(group);
+  form.appendChild(makeEl("label","",txt("Duración de carrera","Race duration")));
+  const duration=makeEl("select"); [[120,txt("2 minutos","2 minutes")],[180,txt("3 minutos","3 minutes")],[240,txt("4 minutos","4 minutes")]].forEach(([v,l])=>{const o=makeEl("option","",l);o.value=v;duration.appendChild(o)}); duration.value=String(save.raceDuration||RACE_TIME); form.appendChild(duration);
+  const lvl=makeEl("select"); [["easy",txt("Tablas 1–5","Tables 1–5")],["mid",txt("Tablas 1–8","Tables 1–8")],["full",txt("Tablas 1–12","Tables 1–12")],["one",txt("Una tabla específica","One specific table")]].forEach(([v,l])=>{const o=makeEl("option","",l);o.value=v;lvl.appendChild(o)});lvl.value=level;
+  form.appendChild(makeEl("label","",txt("Contenido matemático","Math scope"))); form.appendChild(lvl);
+  form.appendChild(makeEl("label","",txt("Tabla específica (si aplica)","Specific table (if selected)"))); const tbl=makeEl("select");for(let n=1;n<=12;n++){const o=makeEl("option","",String(n));o.value=n;tbl.appendChild(o)}tbl.value=String(table);form.appendChild(tbl);
+  const adaptive=makeEl("label","toggle-row"); const a=makeEl("input");a.type="checkbox";a.checked=save.adaptiveMode!==false;adaptive.append(a,makeEl("span","",txt("Adaptar preguntas a las tablas que más cuestan","Adapt questions to the hardest tables")));form.appendChild(adaptive);
+  const hints=makeEl("label","toggle-row"); const h=makeEl("input");h.type="checkbox";h.checked=save.hintsEnabled!==false;hints.append(h,makeEl("span","",txt("Activar copiloto matemático tras errores repetidos","Enable math copilot hints after repeated mistakes")));form.appendChild(hints);
+  const contrast=makeEl("label","toggle-row"); const c=makeEl("input");c.type="checkbox";c.checked=!!save.highContrast;contrast.append(c,makeEl("span","",txt("Alto contraste","High contrast")));form.appendChild(contrast);
+  const motion=makeEl("label","toggle-row"); const m=makeEl("input");m.type="checkbox";m.checked=!!save.reducedMotion;motion.append(m,makeEl("span","",txt("Reducir movimiento y efectos","Reduce motion & effects")));form.appendChild(motion);
+  const btn=makeEl("button","go",txt("Guardar ajustes del docente","Save teacher settings")); btn.onclick=()=>{const newName=name.value.trim().slice(0,24)||"Piloto";save.profileName=newName;save.lastRuletaPilot=newName==="Piloto"?"":newName;save.groupName=group.value.trim().slice(0,40)||"Grupo general";RACE_TIME=Number(duration.value);save.raceDuration=RACE_TIME;ENV_STAGE_SECONDS=RACE_TIME/ORDER.length;save.adaptiveMode=a.checked;save.hintsEnabled=h.checked;save.highContrast=c.checked;save.reducedMotion=m.checked;level=lvl.value;table=Number(tbl.value);save.level=level;save.table=table;save.gameMode=gameMode;document.body.classList.toggle("high-contrast",c.checked);document.body.classList.toggle("reduced-motion",m.checked);writeSave(save);notifyParentPilotName(newName==="Piloto"?"":newName);paintMenu();renderDashboard("teacher");showNotice(txt("Ajustes guardados.","Settings saved."),"ok");}; form.appendChild(btn); root.appendChild(form);
+  root.appendChild(makeEl("p","tiny",txt("El sistema adaptativo mantiene ciclos sin repetir multiplicadores y adelanta tablas con menor dominio. Los datos se guardan localmente en este dispositivo; crea perfiles independientes y exporta el respaldo para trasladarlos.","The adaptive engine avoids repeating multipliers and prioritizes lower-mastery tables. Data stays local on this device.")));
+  const diagBtn=makeEl("button","ghost",txt("Ejecutar diagnóstico técnico","Run technical diagnostics")); diagBtn.onclick=()=>{const box=root.querySelector(".diagnostic-results");if(box)box.remove();const report=runTechnicalDiagnostics();const panel=makeEl("div","diagnostic-results");panel.style.cssText="margin-top:10px;padding:10px;border:1px solid #665844;border-radius:10px";panel.appendChild(makeEl("b","",txt("Diagnóstico del sistema","System diagnostics")));report.forEach(item=>{const row=makeEl("p","tiny",(item.ok?"✓ ":"⚠ ")+item.label);row.style.margin="6px 0";row.style.color=item.ok?"#78d6a5":"#ffbd79";panel.appendChild(row)});root.appendChild(panel);};root.appendChild(diagBtn);
+  const summary=makeEl("div","stats");
+  const sessions=save.sessionHistory||[]; const avg=sessions.length?Math.round(sessions.reduce((n,x)=>n+(Number(x.accuracy)||0),0)/sessions.length):0;
+  const lastFive=sessions.slice(-5); const recentAvg=lastFive.length?Math.round(lastFive.reduce((n,x)=>n+(Number(x.accuracy)||0),0)/lastFive.length):0;
+  [[txt("Sesiones registradas","Logged sessions"),sessions.length],[txt("Precisión media","Average accuracy"),avg+"%"],[txt("Últimas 5 sesiones","Last 5 sessions"),recentAvg+"%"],[txt("Estudiantes locales","Local students"),(save.learners||[]).length],[txt("Grupo","Group"),save.groupName||"Grupo general"]].forEach(([k,v])=>{const d=makeEl("div");d.append(makeEl("span","tiny",k),makeEl("b","",String(v)));summary.appendChild(d)});root.appendChild(summary);
+}
+function renderGarage(root) {
+  root.appendChild(makeEl("p","muted",txt("Elige una decoración para el monoplaza. Algunas se desbloquean al acumular aciertos.","Choose a livery for your F1 car. More colors unlock as you accumulate correct answers.")));
+  const colors=makeEl("div","garage-colors"); const thresholds=[0,10,25,50,75,100]; GARAGE_COLORS.forEach((color,index)=>{const needed=thresholds[index],unlocked=(save.careerCorrect||0)>=needed;const b=makeEl("button",save.carColor===color?"selected":"");b.type="button";b.disabled=!unlocked;b.style.background=color;b.setAttribute("aria-label",unlocked?txt("Color ","Color ")+color:txt("Bloqueado: requiere "+needed+" aciertos","Locked: requires "+needed+" hits"));b.title=unlocked?txt("Seleccionar decoración","Select livery"):txt("Desbloquea con "+needed+" aciertos","Unlocks at "+needed+" hits");if(!unlocked)b.textContent="🔒";b.onclick=()=>{if(!unlocked)return;save.carColor=color;writeSave(save);renderDashboard("garage");};colors.appendChild(b);});root.appendChild(colors);
+  root.appendChild(makeEl("p","tiny",txt("Los colores de P1 y P2 se mantienen diferenciados para que no se confundan en pantalla dividida.","P1 and P2 colors remain distinct in split-screen mode.")));
+}
+function downloadBlob(filename, blob) {
+  try {
+    const url=URL.createObjectURL(blob);
+    const a=makeEl("a");
+    a.href=url;
+    a.download=filename;
+    a.style.display="none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(_){} },30000);
+    return true;
+  } catch (e) {
+    showNotice(txt("No se pudo descargar el archivo.","Could not download file."),"warn");
+    return false;
+  }
+}
+function exportProgress() {
+  const payload={app:"Enduro Tablas",version:6,exportedAt:new Date().toISOString(),save};
+  if (downloadBlob("enduro-tablas-5-1-respaldo.json",new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"}))) {
+    showNotice(txt("Respaldo JSON descargado.","JSON backup downloaded."),"ok");
+  }
+}
+function exportReport() {
+  const rows=[[txt("Curso/Grupo","Class/Group"),txt("Estudiante","Student"),txt("Perfil de juego","Profile"),txt("Tabla","Table"),txt("Operacion","Fact"),txt("Aciertos","Hits"),txt("Errores","Mistakes"),txt("Tiempo promedio ms","Avg time ms"),txt("Estado","Status")]];
+  const learners=Array.isArray(save.learners)&&save.learners.length?save.learners:[{name:save.profileName||"Piloto",group:save.groupName||"Grupo general",data:learnerSnapshot(save)}];
+  learners.forEach(learner=>{
+    const d=learner.data||{}; const group=learner.group||save.groupName||"Grupo general";
+    const profiles=[
+      [learner.name||txt("Estudiante","Student"),txt("Individual","Solo"),d.soloFacts||d.facts||{},d.factTimes?.solo||{}],
+      [learner.name||txt("Estudiante","Student"),"P1",d.playerFacts?.p1||{},d.factTimes?.p1||{}],
+      [learner.name||txt("Estudiante","Student"),"P2",d.playerFacts?.p2||{},d.factTimes?.p2||{}]
+    ];
+    profiles.forEach(([student,kind,facts,times])=>Object.keys(facts).sort().forEach(k=>{
+      if(!/^\d+x\d+$/.test(k)) return;
+      const f=facts[k]||{},tm=times[k]||{},t=Number(k.split("x")[0]),st=tableProgress(facts,t);
+      rows.push([group,student,kind,t,k,f.ok||0,f.bad||0,tm.count?Math.round(tm.totalMs/tm.count):"",st.status]);
+    }));
+  });
+  const safeCsvCell = (val) => {
+    let str = String(val ?? "");
+    if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+    return '"' + str.replace(/"/g, '""') + '"';
+  };
+  const csv=rows.map(row=>row.map(safeCsvCell).join(",")).join("\r\n");
+  downloadBlob("enduro-tablas-5-1-informe-aula.csv",new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+}
+function importProgressFile(file) {
+  if(!file) return;
+  const resetInput=()=>{ const inp=$("importProgress"); if(inp) inp.value=""; };
+  if(file.size > 5 * 1024 * 1024) {
+    showNotice(txt("El archivo supera el límite de 5 MB.","File exceeds 5 MB limit."),"warn");
+    resetInput();
+    return;
+  }
+  const safeNum=(v,fallback=0)=>{ const n=Number(v); return Number.isFinite(n)?Math.max(0,n):fallback; };
+  const safeInt=(v,fallback=0)=>{ const n=Number(v); return Number.isFinite(n)?Math.max(0,Math.floor(n)):fallback; };
+  const unsafeKeys=new Set(["__proto__","constructor","prototype"]);
+  const reader=new FileReader();
+  reader.onerror=()=>{ showNotice(txt("No se pudo leer el archivo.","Could not read file."),"warn"); resetInput(); };
+  reader.onload=()=>{try{const data=JSON.parse(String(reader.result||"").replace(/^\uFEFF/,""));const incoming=(data&&typeof data==="object"&&!Array.isArray(data)&&data.save&&typeof data.save==="object"&&!Array.isArray(data.save))?data.save:data;if(!incoming||typeof incoming!=="object"||Array.isArray(incoming)||!incoming.facts||typeof incoming.facts!=="object")throw Error(txt("Formato no válido","Invalid format"));
+    const current=save; const merged=defaultSave();
+    const validLevels=LEVELS.map(x=>x[0]);
+    const validModes=["race","precision","timeTrial","practice","championship"];
+    const validColors=["#f0a202","#d4532b","#4a90d9","#62b36f","#e8e8e8","#a66de0"];
+    merged.best=Math.max(safeNum(current.best),safeNum(incoming.best));
+    merged.sound=typeof incoming.sound==="boolean"?incoming.sound:current.sound;
+    merged.voice=typeof incoming.voice==="boolean"?incoming.voice:current.voice;
+    merged.level=validLevels.includes(incoming.level)?incoming.level:current.level;
+    merged.table=(Number.isInteger(Number(incoming.table))&&Number(incoming.table)>=1&&Number(incoming.table)<=12)?Number(incoming.table):current.table;
+    merged.gameMode=validModes.includes(incoming.gameMode)?incoming.gameMode:current.gameMode;
+    merged.practice=merged.gameMode==="practice";
+    merged.selectedCircuit=(Number.isInteger(Number(incoming.selectedCircuit))&&Number(incoming.selectedCircuit)>=0&&Number(incoming.selectedCircuit)<CIRCUITS.length)?Number(incoming.selectedCircuit):current.selectedCircuit;
+    merged.profileName=typeof incoming.profileName==="string"&&incoming.profileName.trim()?incoming.profileName.trim().slice(0,24):current.profileName;
+    merged.lastRuletaPilot=typeof incoming.lastRuletaPilot==="string"?incoming.lastRuletaPilot.trim().slice(0,24):(current.lastRuletaPilot||"");
+    merged.groupName=typeof incoming.groupName==="string"&&incoming.groupName.trim()?incoming.groupName.trim().slice(0,40):current.groupName;
+    merged.adaptiveMode=typeof incoming.adaptiveMode==="boolean"?incoming.adaptiveMode:current.adaptiveMode;
+    merged.hintsEnabled=typeof incoming.hintsEnabled==="boolean"?incoming.hintsEnabled:current.hintsEnabled;
+    merged.highContrast=typeof incoming.highContrast==="boolean"?incoming.highContrast:current.highContrast;
+    merged.reducedMotion=typeof incoming.reducedMotion==="boolean"?incoming.reducedMotion:current.reducedMotion;
+    merged.carColor=validColors.includes(incoming.carColor)?incoming.carColor:current.carColor;
+    merged.raceDuration=[120,180,240].includes(Number(incoming.raceDuration))?Number(incoming.raceDuration):current.raceDuration;
+    merged.sessions=Math.max(safeInt(current.sessions),safeInt(incoming.sessions));
+    merged.careerCorrect=Math.max(safeInt(current.careerCorrect),safeInt(incoming.careerCorrect));
+    merged.careerWrong=Math.max(safeInt(current.careerWrong),safeInt(incoming.careerWrong));
+    merged.careerPoints=Math.max(safeInt(current.careerPoints),safeInt(incoming.careerPoints));
+    const mergeFacts=(a,b)=>{const out={};for(const src of [a,b]){if(!src||typeof src!=="object"||Array.isArray(src))continue;Object.entries(src).forEach(([k,v])=>{if(unsafeKeys.has(k)||!/^\d+x\d+$/.test(k)||!v||typeof v!=="object")return;const old=out[k]||{ok:0,bad:0};out[k]={ok:Math.max(old.ok,safeInt(v.ok)),bad:Math.max(old.bad,safeInt(v.bad))};});}return out;};
+    const mergeTimes=(a,b)=>{const out={};for(const src of [a,b]){if(!src||typeof src!=="object"||Array.isArray(src))continue;Object.entries(src).forEach(([k,v])=>{if(unsafeKeys.has(k)||!/^\d+x\d+$/.test(k)||!v||typeof v!=="object")return;const old=out[k]||{totalMs:0,count:0};const cnt=safeInt(v.count);const ms=safeNum(v.totalMs);if(cnt>old.count||(cnt===old.count&&ms>old.totalMs)){out[k]={totalMs:ms,count:cnt};}});}return out;};
+    ["facts","soloFacts"].forEach(key=>{merged[key]=mergeFacts(current[key],incoming[key]);});
+    merged.playerFacts={p1:mergeFacts(current.playerFacts?.p1,incoming.playerFacts?.p1),p2:mergeFacts(current.playerFacts?.p2,incoming.playerFacts?.p2)};
+    merged.factTimes={solo:mergeTimes(current.factTimes?.solo,incoming.factTimes?.solo),p1:mergeTimes(current.factTimes?.p1,incoming.factTimes?.p1),p2:mergeTimes(current.factTimes?.p2,incoming.factTimes?.p2)};
+    for(const n of TABLES){const cm=current.mastery?.[n]||{},im=incoming.mastery?.[n]||{};merged.mastery[n]={seen:Math.max(safeInt(cm.seen),safeInt(im.seen)),correct:Math.max(safeInt(cm.correct),safeInt(im.correct)),wrong:Math.max(safeInt(cm.wrong),safeInt(im.wrong)),consecutiveFails:safeInt(im.consecutiveFails)};}
+    for(const cname of CIRCUITS){merged.circuitRecords[cname]=Math.max(safeNum(current.circuitRecords?.[cname]),safeNum(incoming.circuitRecords?.[cname]));}
+    merged.achievements=Array.from(new Set([...(Array.isArray(current.achievements)?current.achievements:[]),...(Array.isArray(incoming.achievements)?incoming.achievements.filter(x=>typeof x==="string"):[])])).slice(0,100);
+    const combinedSessions=[...(Array.isArray(current.sessionHistory)?current.sessionHistory:[]),...(Array.isArray(incoming.sessionHistory)?incoming.sessionHistory:[])].filter(x=>x&&typeof x==="object"&&!Array.isArray(x));
+    const seenSess=new Set();
+    merged.sessionHistory=combinedSessions.filter(s=>{const sig=JSON.stringify([s.at||s.date||"",s.mode||"",s.score||0,s.correct||0,s.circuit||""]);if(seenSess.has(sig))return false;seenSess.add(sig);return true;}).slice(-30);
+    const learnerMap=new Map();
+    [...(Array.isArray(current.learners)?current.learners:[]),...(Array.isArray(incoming.learners)?incoming.learners:[])].forEach(l=>{
+      if(!l||typeof l!=="object"||typeof l.id!=="string"||typeof l.name!=="string"||unsafeKeys.has(l.id)) return;
+      const cleanId=l.id.slice(0,80);
+      learnerMap.set(cleanId,{id:cleanId,name:l.name.trim().slice(0,24)||"Piloto",group:typeof l.group==="string"?l.group.trim().slice(0,40):"Grupo general",data:(l.data&&typeof l.data==="object"&&!Array.isArray(l.data))?JSON.parse(JSON.stringify(l.data)):{}});
+    });
+    merged.learners=Array.from(learnerMap.values()).slice(0,100);
+    merged.activeLearnerId=typeof incoming.activeLearnerId==="string"&&!unsafeKeys.has(incoming.activeLearnerId)?incoming.activeLearnerId.slice(0,80):(current.activeLearnerId||"default");
+    if(incoming.championship&&typeof incoming.championship==="object"&&!Array.isArray(incoming.championship)){merged.championship={points:safeInt(incoming.championship.points),rounds:safeInt(incoming.championship.rounds),results:Array.isArray(incoming.championship.results)?incoming.championship.results.slice(-8):[],completed:Array.isArray(incoming.championship.completed)?incoming.championship.completed.slice(-10):[],p1Points:safeInt(incoming.championship.p1Points),p2Points:safeInt(incoming.championship.p2Points)};}
+    save=merged;level=save.level;table=save.table;gameMode=save.gameMode;practiceMode=save.practice;selectedCircuit=save.selectedCircuit;RACE_TIME=save.raceDuration;ENV_STAGE_SECONDS=RACE_TIME/ORDER.length;writeSave(save);
+    TABLES.forEach(t=>{ const m=save.mastery?.[t]||{}; mastery[t]={seen:Number(m.seen)||0,correct:Number(m.correct)||0,wrong:Number(m.wrong)||0,consecutiveFails:Number(m.consecutiveFails)||0}; });
+    updateMasteryHUD(); paintMenu(); renderDashboard("career");
+    showNotice(txt("Respaldo importado correctamente.","Backup imported successfully."),"ok");
+  }catch(e){showNotice(txt("No se pudo importar el archivo: ","Could not import file: ")+e.message,"warn");}finally{resetInput();}}; reader.readAsText(file);
+}
+function bindProgressionUI() {
+  if (document.body && document.body.classList) { document.body.classList.toggle("high-contrast",!!save.highContrast); document.body.classList.toggle("reduced-motion",!!save.reducedMotion); }
+  $("dashClose")?.addEventListener("click",closeDashboard);
+  $("dashboard")?.addEventListener("click",e=>{if(e.target.id==="dashboard")closeDashboard();});
+  $("progressBtn")?.addEventListener("click",()=>showDashboard("progress"));
+  $("garageBtn")?.addEventListener("click",()=>showDashboard("garage"));
+  $("reportBtn")?.addEventListener("click",()=>{showDashboard("career");});
+  $("teacherBtn")?.addEventListener("click",()=>showDashboard("teacher"));
+  $("importProgress")?.addEventListener("change",e=>importProgressFile(e.target.files?.[0]));
+}
+bindProgressionUI();
+
+</script>
+<script>
+function spawnWave() {
+  if (!question || playerZ < quietUntil) return;
+  if (cars.some((car) => !car.passed && car.z > playerZ - 30)) return;
+  const values = waveValues(question);
+  const lanes = [-0.7, 0, 0.7];
+  for (let i = lanes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = lanes[i]; lanes[i] = lanes[j]; lanes[j] = t; }
+  const baseZ = playerZ + 920 + Math.random() * 80;
+  const wave = waveId++;
+  const colors = ["#d4532b", "#2f6f9a", "#2f7d45"];
+  values.forEach((value, index) => {
+    // Random spacing: sometimes aligned, sometimes staggered
+    const offset = (Math.random() < 0.35) ? 0 : (Math.random() - 0.5) * 180;
+    cars.push({ 
+      z: baseZ + offset, 
+      lane: lanes[index], 
+      speed: 90 + Math.random() * 30, 
+      color: colors[index], 
+      label: String(value), 
+      value, 
+      correct: value === question.answer, 
+      wave, 
+      hit: false, 
+      passed: false 
+    });
+  });
+}
+function startRace() {
+  clearGameInputs();
+  if (typeof loggedSession !== "undefined") loggedSession = false;
+  unlock();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  playerZ = 0; playerX = 0; speed = 480; steer = 0; cars = [];
+  hearts = 3; bonus = 0; correct = 0; wrong = 0;
+  streak = 0; bestStreak = 0; daysCleared = 0; nextDayAt = DAY; quietUntil = 0; waveId = 1;
+  practiceMode = gameMode === "practice";
+  if (gameMode === "timeTrial") RACE_TIME = 90;
+  else RACE_TIME = [120,180,240].includes(Number(save.raceDuration)) ? Number(save.raceDuration) : 180;
+  ENV_STAGE_SECONDS = RACE_TIME / ORDER.length;
+  raceTimeLeft = practiceMode ? 999 : RACE_TIME;
+  if (!multiplayer || currentPlayer === 0) sessionAttempts = sessionCorrect = sessionResponseMs = sessionTimedAnswers = 0;
+  if (!multiplayer || currentPlayer === 0) save.sessions = (save.sessions || 0) + 1;
+  save.sessionHistory = save.sessionHistory || [];
+  questionStartedAt = performance.now();
+  turbo = 0; invuln = 1.1; shake = 0; crashTimer = 0; environmentTime = 0; fogDensity = 0; particles = []; snowParticles = []; question = null; isRecord = false;
+  banner = { text: txt("Choca la respuesta", "Hit the answer"), sub: txt("El correcto se atraviesa y suma tiempo", "Pass the right car to earn bonus time"), ok: true, left: 2.6 };
+  if (multiplayer) {
+    resetSplit(players[0], "#f0a202");
+    resetSplit(players[1], "#4a90d9");
+  }
+  phase = "play";
+  freshQuestion();
+  spawnWave();
+  if (multiplayer) spawnWave(); // ensure cars exist
+  commit();
+  updateMasteryHUD();
+  $("miniMapFloat").style.display = "none";
+}
+function resolveHit(car) {
+  cars.forEach((other) => { if (other.wave === car.wave) other.passed = true; });
+  if (question && question.table) mastery[question.table].seen++;
+  if (car.correct && question) {
+    correct++; streak++; bestStreak = Math.max(bestStreak, streak);
+    bonus += 150 + streak * 40;
+    if (!practiceMode && gameMode !== "precision") raceTimeLeft = Math.min(RACE_TIME + 60, raceTimeLeft + 8);
+    turbo = 1.5; speed = Math.max(speed, 620); invuln = 0.4;
+    if (question.table) {
+      mastery[question.table].correct++;
+      mastery[question.table].consecutiveFails = 0;
+    }
+    recordFact(question.a, question.b, true, question.reinforcementKey, question.schedulerId, performance.now() - questionStartedAt);
+    save.careerCorrect = (save.careerCorrect || 0) + 1; save.careerPoints = (save.careerPoints || 0) + 25;
+    if (typeof awardProgress === "function") awardProgress("correct", { streak });
+    notifyParentScore(15 + Math.min(35, streak * 5), { table: question.table });
+    notifyParentPracticeEvent(true, question.a, question.b, question.answer, car.value, gameMode);
+    const tblMastered = mastery[question.table].seen >= 4 && mastery[question.table].correct / mastery[question.table].seen >= 0.8;
+    banner = { text: tblMastered ? txt("¡Tabla del " + question.table + " dominada!", "Table " + question.table + " mastered!") : (gameMode === "precision" ? txt("¡Bien! + puntos", "Nice! + points") : txt("¡Bien! +8 s", "Nice! +8 s")), sub: question.a + " × " + question.b + " = " + question.answer, ok: true, left: 1.8 };
+    blip(620, 0.08, "triangle", 0.08); 
+    setTimeout(() => blip(880, 0.12, "triangle", 0.06), 60);
+    setTimeout(() => blip(1046, 0.1, "sine", 0.04), 140);
+    if (mastery[question.table] && mastery[question.table].seen >= 4 && mastery[question.table].correct / mastery[question.table].seen >= 0.8) {
+      setTimeout(() => blip(523, 0.12, "sine", 0.06), 200);
+      setTimeout(() => blip(659, 0.12, "sine", 0.05), 350);
+    }
+    // Sparks + flash on correct hit
+    for (let i = 0; i < (save.reducedMotion ? 0 : 18); i++) {
+      particles.push({ 
+        x: canvas.width * 0.5 + (Math.random()-0.5)*60, 
+        y: canvas.height * 0.65, 
+        vx: (Math.random()-0.5)*8, 
+        vy: -3 - Math.random()*5, 
+        life: 0.7, 
+        color: Math.random() > 0.5 ? '#ffcc00' : '#fff' 
+      });
+    }
+    shake = save.reducedMotion ? 0 : 8;
+    quietUntil = playerZ + 680;
+    freshQuestion();
+    questionStartedAt = performance.now();
+    commit();
+    updateMasteryHUD();
+    return;
+  }
+  // Impacto real: la respuesta incorrecta detiene el avance durante un instante.
+  crashTimer = 0.82; speed = 0; shake = save.reducedMotion ? 0 : 13;
+  // Wrong
+  if (question && question.table) {
+    mastery[question.table].wrong++;
+    mastery[question.table].consecutiveFails++;
+    recordFact(question.a, question.b, false, question.reinforcementKey, question.schedulerId, performance.now() - questionStartedAt);
+    save.careerWrong = (save.careerWrong || 0) + 1;
+    if (typeof awardProgress === "function") awardProgress("wrong", {});
+    notifyParentPracticeEvent(false, question.a, question.b, question.answer, car.value, gameMode);
+  }
+  wrong++; streak = 0;
+  if (!practiceMode) {
+    // Un error penaliza tiempo, pero nunca termina la carrera por vidas.
+    raceTimeLeft = Math.max(0, raceTimeLeft - 6);
+  }
+  const repeated = question && mastery[question.table] && mastery[question.table].consecutiveFails >= 2;
+  const hint = question ? (save.hintsEnabled !== false && repeated ? txt("Pista: ", "Hint: ") + question.a + "×" + Math.floor(question.b/2) + " + " + question.a + "×" + Math.ceil(question.b/2) + " = " + question.answer : txt("Recuerda: " + question.a + " grupos de " + question.b, "Think: " + question.a + " groups of " + question.b)) : "";
+  banner = { text: txt("¡Cuidado!", "Watch out!"), sub: txt("Era ", "Answer was ") + (question ? question.answer : "") + (hint ? " · " + hint : ""), ok: false, left: 3.0 };
+  crashSound();
+  quietUntil = playerZ + 500;
+  freshQuestion();
+  questionStartedAt = performance.now();
+  commit();
+  updateMasteryHUD();
+}
+
+function updateMasteryHUD() {
+  let tc = 0, ts = 0;
+  const bars = document.getElementById("masteryBars");
+  if (bars) bars.innerHTML = "";
+  TABLES.forEach(t => {
+    const m = mastery[t];
+    tc += m.correct; ts += m.seen;
+    if (bars) {
+      const rate = m.seen > 0 ? m.correct / m.seen : 0;
+      const div = document.createElement("div");
+      div.style.width = "14px"; div.style.height = "6px";
+      div.style.background = rate >= 0.8 && m.seen >= 4 ? "#2f9e6b" : rate < 0.5 && m.seen > 1 ? "#d4532b" : "#f0a202";
+      div.style.borderRadius = "2px"; div.title = txt("Tabla ", "Table ") + t;
+      bars.appendChild(div);
+    }
+  });
+  const pct = ts ? Math.round(tc / ts * 100) : 0;
+  const el = document.getElementById("masteryLine");
+  if (el) el.textContent = txt("Dominio general: ", "Overall mastery: ") + pct + "%";
+
+  const detail = document.getElementById("masteryDetailContent");
+  if (!detail) return;
+  detail.innerHTML = "";
+  const profiles = multiplayer
+    ? [{ label: "P1", facts: save.playerFacts && save.playerFacts.p1 || {} }, { label: "P2", facts: save.playerFacts && save.playerFacts.p2 || {} }]
+    : [{ label: txt("Tu progreso", "Your progress"), facts: save.soloFacts || save.facts || {} }];
+  profiles.forEach(profile => {
+    const section = document.createElement("section");
+    section.style.gridColumn = "span 2";
+    const heading = document.createElement("div");
+    heading.textContent = profile.label;
+    heading.style.cssText = "font-weight:800;color:#f0c66b;margin-bottom:4px";
+    section.appendChild(heading);
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px";
+    TABLES.forEach(t => {
+      const stat = tableProgress(profile.facts, t);
+      const item = document.createElement("div");
+      item.style.cssText = "background:rgba(255,255,255,.07);border-radius:5px;padding:4px;min-width:0";
+      const color = stat.statusKey === "mastered" ? "#62d6a0" : stat.statusKey === "reinforce" ? "#ff947d" : stat.statusKey === "progress" ? "#f0c66b" : "#b7aa96";
+      const name = document.createElement("b"); name.textContent = txt("Tabla ", "Table ") + t;
+      name.style.cssText = "display:block;color:#f4efe4;font-size:10px";
+      const state = document.createElement("span"); state.textContent = stat.status;
+      state.style.cssText = "display:block;color:" + color + ";font-size:10px;font-weight:700";
+      const count = document.createElement("span"); count.textContent = stat.ok + "/" + stat.attempts + txt(" aciertos · ", " hits · ") + stat.covered + "/12 " + txt("ops.", "facts");
+      count.style.cssText = "display:block;color:#c9c1b5;font-size:9px;line-height:1.25";
+      item.appendChild(name); item.appendChild(state); item.appendChild(count); grid.appendChild(item);
+    });
+    section.appendChild(grid); detail.appendChild(section);
+  });
+}
+
+function step(dt) {
+  let input = 0;
+  if (keys.has("KeyA") || keys.has("ArrowLeft") || touch > 0) input += 1;
+  if (keys.has("KeyD") || keys.has("ArrowRight") || touch < 0) input -= 1;
+  input = Math.max(-1, Math.min(1, input));
+  const isSnow = environmentScene().key === "snow";
+  const snowGrip = isSnow ? 0.35 : 1;
+  steer += (input - steer) * Math.min(1, dt * (isSnow ? 5 : 8));
+  let throttle = 0.62;
+  if (keys.has("KeyW") || keys.has("ArrowUp")) throttle = 1;
+  if (keys.has("KeyS") || keys.has("ArrowDown")) throttle = -0.4;
+  const center = roadCenter(playerZ);
+  const rel = playerX - center;
+  const off = Math.abs(rel) > 1.1;
+  let target = crashTimer > 0 ? 0 : (throttle < 0 ? 280 : (practiceMode ? 320 : 500) + throttle * 180);
+  if (turbo > 0 && crashTimer <= 0) target += 160;
+  if (off) target *= 0.62;
+  const diff = target - speed;
+  speed += Math.sign(diff) * Math.min(Math.abs(diff), (crashTimer > 0 ? 1800 : (speed < target ? 280 : 420)) * dt);
+  speed = Math.max(crashTimer > 0 ? 0 : 200, Math.min(780, speed));
+  playerX -= input * 2.5 * snowGrip * Math.max(0.6, Math.min(1, speed / 480)) * dt;
+  if (Math.abs(rel) > 1.7) playerX -= Math.sign(rel) * (isSnow ? 0.4 : 0.6) * dt;
+  if (crashTimer > 0) crashTimer = Math.max(0, crashTimer - dt);
+  else playerZ += speed * dt;
+  // Weather particles
+  const currentScene = environmentScene();
+  if (!save.reducedMotion && currentScene.key === "snow" && Math.random() < 0.7) {
+    snowParticles.push({ x: Math.random() * canvas.width, y: -5, s: 2 + Math.random() * 2, v: 2 + Math.random() * 2 });
+  }
+  // Drift particles + sound on hard turn
+  if (!save.reducedMotion && Math.abs(steer) > 0.55 && Math.random() < 0.5) {
+    particles.push({ x: canvas.width * 0.5 + (Math.random()-0.5)*50, y: canvas.height * 0.78, vx: (Math.random()-0.5)*4, vy: 1.5 + Math.random()*2, life: 0.45, color: isSnow ? '#eef4f8' : '#666' });
+    if (Math.random() < 0.3) blip(180 + Math.random()*80, 0.06, "sawtooth", 0.03);
+  }
+  particles.forEach(p => {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life -= dt;
+  });
+  snowParticles.forEach(p => { p.y += p.v; });
+  if (snowParticles.length > 50) snowParticles = snowParticles.slice(-50);
+  if (particles.length > 35) particles = particles.slice(-35);
+  turbo = Math.max(0, turbo - dt);
+  invuln = Math.max(0, invuln - dt);
+  shake = Math.max(0, shake - dt * 40);
+  cars.forEach((car) => { car.z += car.speed * dt; });
+  if (invuln <= 0) {
+    const lane = chosenLane(playerX - roadCenter(playerZ));
+    let best = null, bestDz = Infinity;
+    if (lane !== null) {
+      for (const car of cars) {
+        if (car.passed || car.hit) continue;
+        const dz = car.z - playerZ;
+        if (dz < 24 || dz > 78) continue;
+        if (Math.abs(car.lane - lane) > 0.2) continue;
+        if (dz < bestDz) { best = car; bestDz = dz; }
+      }
+    }
+    if (best) resolveHit(best);
+  }
+  if (phase !== "play") return;
+  for (const car of cars) {
+    if (!car.passed && car.z - playerZ < 22) {
+      car.passed = true;
+      quietUntil = Math.max(quietUntil, playerZ + 520);
+    }
+  }
+  cars = cars.filter((car) => car.z > playerZ - 80 && car.z < playerZ + 2600);
+  spawnWave();
+  if (!practiceMode) raceTimeLeft = Math.max(0, raceTimeLeft - dt);
+  if (raceTimeLeft <= 0 && !practiceMode) {
+    phase = "over";
+    banner = { text: txt("Tiempo terminado", "Time's up"), sub: txt("Puntuación: ", "Score: ") + score(), ok: true, left: 2 };
+    commit();
+    return;
+  }
+}
+
+</script>
+<script>
+const NEAR = 36, FAR = 1700;
+function project(dz, lateral, w, horizon, bottom) {
+  if (dz < NEAR * 0.72 || dz > FAR) return null;
+  const p = Math.pow(Math.min(1.15, NEAR / dz), 0.9);
+  const y = horizon + (bottom - horizon) * Math.min(1.08, p);
+  const half = w * 0.52 * Math.min(1.08, p);
+  return { y, center: w / 2 + lateral * half, half, scale: p };
+}
+function trap(x1, y1, w1, x2, y2, w2) {
+  ctx.beginPath();
+  ctx.moveTo(x1 - w1, y1); ctx.lineTo(x1 + w1, y1); ctx.lineTo(x2 + w2, y2); ctx.lineTo(x2 - w2, y2);
+  ctx.closePath(); ctx.fill();
+}
+function drawAnswerTailLights(x, y, width, answerLabel) {
+  // En media noche la silueta desaparece, pero las luces y el resultado siguen visibles.
+  const w = Math.max(7, width);
+  ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = "lighter";
+  for (const side of [-1, 1]) {
+    const lx = side * w * 0.30, ly = w * 0.18;
+    const glow = ctx.createRadialGradient(lx, ly, 0, lx, ly, w * 0.24);
+    glow.addColorStop(0, "rgba(255,35,25,0.95)");
+    glow.addColorStop(0.28, "rgba(255,15,10,0.55)");
+    glow.addColorStop(1, "rgba(255,0,0,0)");
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx, ly, w * 0.24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ff1b12"; ctx.shadowColor = "#ff160c"; ctx.shadowBlur = Math.max(5, w * 0.18);
+    ctx.beginPath(); ctx.roundRect(lx - w * 0.065, ly - w * 0.035, w * 0.13, w * 0.075, w * 0.025); ctx.fill();
+  }
+  // La respuesta debe leerse claramente en media noche: placa NORMAL blanca,
+  // texto negro y sin resplandor amarillo (las únicas luces son las traseras).
+  if (answerLabel !== undefined && answerLabel !== null) {
+    const label = String(answerLabel);
+    const fontSize = Math.max(11, Math.min(24, w * 0.40));
+    ctx.globalCompositeOperation = "source-over";
+    ctx.font = "900 " + fontSize + "px Trebuchet MS, sans-serif";
+    const textWidth = ctx.measureText(label).width;
+    const plateW = Math.max(w * 0.72, textWidth + fontSize * 1.0);
+    const plateH = Math.max(15, fontSize * 1.30);
+    const plateY = w * 0.39;
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = Math.max(1.2, w * 0.03);
+    ctx.beginPath(); ctx.roundRect(-plateW / 2, plateY, plateW, plateH, Math.max(2, fontSize * 0.14)); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#000000"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, 0, plateY + plateH / 2);
+  }
+  ctx.restore();
+}
+function drawCar(x, y, width, color, night, boost, label, rearLabel) {
+  // Vista de seguimiento trasera: el jugador ve la zaga del monoplaza,
+  // sus ruedas posteriores y el alerón; el cockpit se aleja hacia el horizonte.
+  const w = Math.max(7, width);
+  ctx.save();
+  ctx.translate(x, y);
+  // Perfil más bajo: comprime la silueta vertical sin reducir su anchura.
+  // Esto acerca la proporción visual a un F1 real y conserva la vista trasera.
+  ctx.scale(1, 0.82);
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+
+  // Sombra proyectada sobre el asfalto.
+  ctx.fillStyle = "rgba(0,0,0,.48)";
+  ctx.beginPath();
+  ctx.ellipse(0, w*.10, w*.66, w*.49, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Neumáticos traseros: grandes, verticales y claramente separados del chasis.
+  function rearTyre(tx) {
+    ctx.fillStyle = "#070b10";
+    ctx.beginPath(); ctx.roundRect(tx-w*.17, w*.015, w*.34, w*.53, w*.075); ctx.fill();
+    ctx.strokeStyle = "rgba(210,220,230,.34)"; ctx.lineWidth = Math.max(1,w*.018); ctx.stroke();
+    const g=ctx.createLinearGradient(tx-w*.16,0,tx+w*.16,0);
+    g.addColorStop(0,"#080c11"); g.addColorStop(.35,"#343e48"); g.addColorStop(.7,"#151c24"); g.addColorStop(1,"#05080c");
+    ctx.fillStyle=g; ctx.beginPath(); ctx.roundRect(tx-w*.125,w*.055,w*.25,w*.43,w*.055); ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.12)"; ctx.lineWidth=Math.max(.7,w*.012);
+    for(let k=0;k<4;k++){ const yy=w*(.10+k*.095); ctx.beginPath(); ctx.moveTo(tx-w*.11,yy); ctx.lineTo(tx+w*.11,yy); ctx.stroke(); }
+    ctx.fillStyle="#8b969f"; ctx.beginPath(); ctx.ellipse(tx,w*.27,w*.065,w*.105,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#27313b"; ctx.beginPath(); ctx.ellipse(tx,w*.27,w*.033,w*.062,0,0,Math.PI*2); ctx.fill();
+  }
+  rearTyre(-w*.49); rearTyre(w*.49);
+
+  // Alerón trasero elevado: plano horizontal, endplates y soportes visibles.
+  ctx.fillStyle="#0b1119";
+  ctx.beginPath(); ctx.moveTo(-w*.70,-w*.17); ctx.lineTo(w*.70,-w*.17); ctx.lineTo(w*.66,-w*.055); ctx.lineTo(-w*.66,-w*.055); ctx.closePath(); ctx.fill();
+  ctx.fillStyle=color;
+  ctx.beginPath(); ctx.moveTo(-w*.72,-w*.24); ctx.lineTo(-w*.62,-w*.31); ctx.lineTo(w*.62,-w*.31); ctx.lineTo(w*.72,-w*.24); ctx.lineTo(w*.68,-w*.12); ctx.lineTo(-w*.68,-w*.12); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.55)"; ctx.lineWidth=Math.max(1,w*.025);
+  ctx.beginPath(); ctx.moveTo(-w*.61,-w*.235); ctx.lineTo(w*.61,-w*.235); ctx.stroke();
+  ctx.fillStyle="#151d27";
+  ctx.beginPath(); ctx.moveTo(-w*.34,-w*.13); ctx.lineTo(-w*.29,w*.03); ctx.lineTo(-w*.23,w*.03); ctx.lineTo(-w*.20,-w*.15); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(w*.34,-w*.13); ctx.lineTo(w*.29,w*.03); ctx.lineTo(w*.23,w*.03); ctx.lineTo(w*.20,-w*.15); ctx.closePath(); ctx.fill();
+
+  // Carrocería trasera en volumen: hombros anchos cerca de cámara y cintura hacia delante.
+  const side=ctx.createLinearGradient(-w*.62,0,w*.62,0);
+  side.addColorStop(0,"#090f17"); side.addColorStop(.16,color); side.addColorStop(.48,"rgba(255,255,255,.42)"); side.addColorStop(.82,color); side.addColorStop(1,"#080e15");
+  ctx.fillStyle=side;
+  ctx.beginPath();
+  ctx.moveTo(-w*.42,w*.43);
+  ctx.lineTo(-w*.58,w*.19);
+  ctx.lineTo(-w*.48,-w*.02);
+  ctx.lineTo(-w*.34,-w*.22);
+  ctx.lineTo(-w*.25,-w*.49);
+  ctx.lineTo(-w*.14,-w*.78);
+  ctx.quadraticCurveTo(0,-w*.91,w*.14,-w*.78);
+  ctx.lineTo(w*.25,-w*.49);
+  ctx.lineTo(w*.34,-w*.22);
+  ctx.lineTo(w*.48,-w*.02);
+  ctx.lineTo(w*.58,w*.19);
+  ctx.lineTo(w*.42,w*.43);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.72)"; ctx.lineWidth=Math.max(1.2,w*.03); ctx.stroke();
+
+  // Panel posterior vertical con difusor: rasgo principal de vista trasera.
+  const rear=ctx.createLinearGradient(0,w*.12,0,w*.44);
+  rear.addColorStop(0,"#202a35"); rear.addColorStop(.45,"#080e16"); rear.addColorStop(1,"#03070c");
+  ctx.fillStyle=rear;
+  ctx.beginPath(); ctx.moveTo(-w*.43,w*.17); ctx.lineTo(-w*.40,w*.42); ctx.quadraticCurveTo(0,w*.50,w*.40,w*.42); ctx.lineTo(w*.43,w*.17); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="rgba(190,205,220,.3)"; ctx.lineWidth=Math.max(1,w*.018); ctx.stroke();
+  ctx.fillStyle="#050a10";
+  ctx.beginPath(); ctx.moveTo(-w*.31,w*.36); ctx.lineTo(-w*.25,w*.49); ctx.lineTo(w*.25,w*.49); ctx.lineTo(w*.31,w*.36); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="rgba(130,150,170,.48)"; ctx.lineWidth=Math.max(1,w*.018);
+  for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*w*.105,w*.37);ctx.lineTo(i*w*.085,w*.47);ctx.stroke();}
+
+  // Hombros y pontones modelados con sombras laterales.
+  ctx.fillStyle="rgba(0,0,0,.28)";
+  ctx.beginPath(); ctx.moveTo(-w*.46,w*.02); ctx.lineTo(-w*.31,-w*.36); ctx.lineTo(-w*.23,-w*.43); ctx.lineTo(-w*.28,w*.12); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(w*.46,w*.02); ctx.lineTo(w*.31,-w*.36); ctx.lineTo(w*.23,-w*.43); ctx.lineTo(w*.28,w*.12); ctx.closePath(); ctx.fill();
+
+  // Cubierta del motor elevada y estrecha, con volumen hacia el cockpit distante.
+  const engine=ctx.createLinearGradient(-w*.20,0,w*.20,0);
+  engine.addColorStop(0,"#101923"); engine.addColorStop(.48,"rgba(255,255,255,.36)"); engine.addColorStop(1,"#101923");
+  ctx.fillStyle=engine;
+  ctx.beginPath(); ctx.moveTo(-w*.22,-w*.34); ctx.lineTo(-w*.13,-w*.73); ctx.quadraticCurveTo(0,-w*.93,w*.13,-w*.73); ctx.lineTo(w*.22,-w*.34); ctx.quadraticCurveTo(0,-w*.22,-w*.22,-w*.34); ctx.fill();
+  ctx.fillStyle=night?"rgba(145,207,232,.78)":"rgba(95,157,190,.72)";
+  ctx.beginPath(); ctx.ellipse(0,-w*.67,w*.105,w*.13,0,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#080e16"; ctx.lineWidth=Math.max(1.4,w*.04);
+  ctx.beginPath(); ctx.moveTo(-w*.13,-w*.68); ctx.quadraticCurveTo(0,-w*.83,w*.13,-w*.68); ctx.stroke();
+
+  // Luces de freno traseras, barra LED y luz central reglamentaria.
+  ctx.shadowColor="#ff2020"; ctx.shadowBlur=Math.max(2,w*.08);
+  ctx.fillStyle="#ff3038";
+  ctx.beginPath(); ctx.roundRect(-w*.37,w*.20,w*.18,w*.045,w*.02); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(w*.19,w*.20,w*.18,w*.045,w*.02); ctx.fill();
+  ctx.fillStyle="#ff2424"; ctx.beginPath(); ctx.arc(0,w*.445,Math.max(1.5,w*.035),0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur=0;
+
+  // Acento central longitudinal que conduce la mirada hacia el horizonte.
+  ctx.strokeStyle="rgba(255,255,255,.66)"; ctx.lineWidth=Math.max(1,w*.022);
+  ctx.beginPath(); ctx.moveTo(0,w*.16); ctx.lineTo(0,-w*.72); ctx.stroke();
+  if(boost){
+    ctx.shadowColor="#ff9d24"; ctx.shadowBlur=Math.max(4,w*.18);
+    ctx.fillStyle="rgba(255,143,28,.9)";
+    ctx.beginPath(); ctx.moveTo(-w*.12,w*.47); ctx.lineTo(0,w*.78); ctx.lineTo(w*.12,w*.47); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="rgba(255,245,190,.9)"; ctx.beginPath(); ctx.moveTo(-w*.04,w*.48); ctx.lineTo(0,w*.68); ctx.lineTo(w*.04,w*.48); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur=0;
+  }
+
+  // La operación del vehículo propio va integrada en el panel trasero.
+  // La placa se amplía y calcula su ancho según el texto para facilitar la lectura.
+  // Los vehículos-respuesta conservan su placa elevada para distinguirse a distancia.
+  if(label){
+    const fontSize = rearLabel
+      ? Math.max(16,Math.min(26,w*.27))
+      : Math.max(11,Math.min(22,w*(String(label).length>2?.34:.45)));
+    ctx.font="900 "+fontSize+"px Trebuchet MS, sans-serif";
+    const textWidth = ctx.measureText(String(label)).width;
+    const plateW = rearLabel
+      ? Math.max(w*.88,textWidth+fontSize*1.25)
+      : Math.max(w*1.42,String(label).length*Math.max(9,w*.28));
+    const plateH = rearLabel ? Math.max(22,w*.30) : Math.max(20,w*.58);
+    // Placa elevada sobre la zaga, dentro del campo visual de la pista.
+    const plateY = rearLabel ? -w*.09 : -w*1.78-plateH;
+    ctx.fillStyle="rgba(0,0,0,.48)";
+    ctx.beginPath(); ctx.roundRect(-plateW/2-1,plateY+2,plateW+2,plateH+2,Math.max(2,w*(rearLabel?.04:.08))); ctx.fill();
+    ctx.fillStyle=rearLabel ? "#f4f6f8" : "#fff";
+    ctx.strokeStyle="#15191f"; ctx.lineWidth=Math.max(1,rearLabel?w*.02:w*.045);
+    ctx.beginPath(); ctx.roundRect(-plateW/2,plateY,plateW,plateH,Math.max(2,w*(rearLabel?.04:.08))); ctx.fill(); ctx.stroke();
+    ctx.fillStyle="#101318";
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,0,plateY+plateH/2);
+  }
+  ctx.restore();
+}
+
+function drawGhostRival(x, y, width, color, night, name) {
+  const w = width;
+  // El auto rival conserva su silueta, pero es translúcido y no lleva
+  // la placa blanca reservada para las respuestas matemáticas.
+  ctx.save();
+  ctx.globalAlpha = 0.38;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = Math.max(7, w * 0.28);
+  drawCar(x, y, w, color, night, false, null);
+  ctx.restore();
+
+  // Etiqueta sólida y legible: identifica al contrincante a cualquier distancia.
+  const label = 'RIVAL ' + String(name || 'P2').toUpperCase();
+  const fontSize = Math.max(11, Math.min(16, w * 0.42));
+  ctx.save();
+  ctx.font = '900 ' + fontSize + 'px Trebuchet MS, sans-serif';
+  const measuredW = ctx.measureText(label).width;
+  const badgeW = Math.max(76, measuredW + fontSize * 2.0);
+  const badgeH = fontSize * 1.75;
+  const badgeY = y - w * 1.48 - badgeH;
+  ctx.globalAlpha = 0.96;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = 'rgba(9,16,28,0.92)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(2, fontSize * 0.14);
+  ctx.beginPath();
+  ctx.roundRect(x - badgeW / 2, badgeY, badgeW, badgeH, badgeH * 0.42);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - badgeW / 2 + fontSize * 0.72, badgeY + badgeH * 0.5);
+  ctx.lineTo(x - badgeW / 2 + fontSize, badgeY + badgeH * 0.28);
+  ctx.lineTo(x - badgeW / 2 + fontSize * 1.28, badgeY + badgeH * 0.5);
+  ctx.lineTo(x - badgeW / 2 + fontSize, badgeY + badgeH * 0.72);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = '900 ' + fontSize + 'px Trebuchet MS, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x + fontSize * 0.35, badgeY + badgeH * 0.51);
+  ctx.restore();
+}
+
+function ridge(w, horizon, scroll, amp, freq) {
+  ctx.beginPath(); ctx.moveTo(0, horizon);
+  for (let x = 0; x <= w; x += 10) {
+    const n = Math.sin((x + scroll) * freq) * 0.65 + Math.sin((x + scroll * 0.4) * freq * 2.3) * 0.35;
+    ctx.lineTo(x, horizon - horizon * amp * (0.55 + n));
+  }
+  ctx.lineTo(w, horizon); ctx.closePath(); ctx.fill();
+}
+
+</script>
+<script>
+function inputFor(id) {
+  if (id === 0) {
+    return {
+      steer: (keys.has("ArrowLeft") ? -1 : 0) + (keys.has("ArrowRight") ? 1 : 0) + touchP1,
+      throttle: keys.has("ArrowUp") ? 1 : keys.has("ArrowDown") ? -0.5 : 0.55
+    };
+  }
+  return {
+    steer: (keys.has("KeyA") ? -1 : 0) + (keys.has("KeyD") ? 1 : 0) + touchP2,
+    throttle: keys.has("KeyW") ? 1 : (keys.has("KeyS") || keys.has("KeyX")) ? -0.5 : 0.55
+  };
+}
+function resetSplit(p, color) {
+  p.z = 0; p.x = 0; p.speed = 480; p.steer = 0; p.score = 0; p.bonus = 0; p.color = color;
+  p.cars = []; p.quietUntil = 0; p.waveId = 1; p.correct = 0; p.wrong = 0; p.streak = 0; p.hitStop = 0; p.crashFlash = 0;
+  p.question = makeQuestion(p.name.toLowerCase());
+  p.questionStartedAt = performance.now();
+  spawnFor(p);
+}
+function spawnFor(p) {
+  if (!p.question || p.z < p.quietUntil) return;
+  if ((p.cars || []).some((c) => !c.passed && c.z > p.z - 30)) return;
+  const values = waveValues(p.question);
+  const lanes = [-0.7, 0, 0.7];
+  for (let i = lanes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = lanes[i]; lanes[i] = lanes[j]; lanes[j] = t; }
+  const baseZ = p.z + 900 + Math.random() * 70;
+  const wave = p.waveId++;
+  const colors = ["#d4532b", "#2f6f9a", "#2f7d45"];
+  values.forEach((value, index) => {
+    const offset = Math.random() < 0.4 ? 0 : (Math.random() - 0.5) * 140;
+    p.cars.push({ z: baseZ + offset, lane: lanes[index], speed: 80 + Math.random() * 20, color: colors[index], label: String(value), value, correct: value === p.question.answer, wave, passed: false });
+  });
+}
+function hitSplit(p, car) {
+  p.cars.forEach((o) => { if (o.wave === car.wave) o.passed = true; });
+  if (p.question && p.question.table) mastery[p.question.table].seen++;
+  if (car.correct && p.question) {
+    p.correct++; p.streak++;
+    p.bonus += 180 + p.streak * 30;
+    if (!practiceMode && gameMode !== "precision") raceTimeLeft = Math.min(RACE_TIME + 60, raceTimeLeft + 8);
+    if (p.question.table) { mastery[p.question.table].correct++; mastery[p.question.table].consecutiveFails = 0; }
+    recordFact(p.question.a, p.question.b, true, p.question.reinforcementKey, p.question.schedulerId, performance.now() - (p.questionStartedAt || performance.now()));
+    save.careerCorrect = (save.careerCorrect || 0) + 1; save.careerPoints = (save.careerPoints || 0) + 25;
+    if (typeof awardProgress === "function") awardProgress("correct", { streak: p.streak });
+    notifyParentScore(15 + Math.min(35, p.streak * 5), { table: p.question.table });
+    if (p.slot === "p1") notifyParentPracticeEvent(true, p.question.a, p.question.b, p.question.answer, car.value, gameMode);
+    updateMasteryHUD();
+    banner = { text: playerDisplayName(p) + (gameMode === "precision" ? txt(" ¡Bien! + puntos", " Nice! + points") : txt(" ¡Bien! +8 s", " Nice! +8 s")), sub: p.question.a + " × " + p.question.b + " = " + p.question.answer, ok: true, left: 1.4 };
+    blip(660, 0.08, "triangle", 0.06);
+    p.quietUntil = p.z + 640;
+    p.question = makeQuestion(p.name.toLowerCase());
+    p.questionStartedAt = performance.now();
+    p.score = Math.floor(p.z / 40) + Math.floor(p.z / DAY) * 80 + p.correct * 25 + p.bonus + (gameMode === "championship" ? p.correct * 10 : 0);
+    commit();
+    return;
+  }
+  p.wrong++; p.streak = 0;
+  p.hitStop = 0.82; p.crashFlash = 0.82; p.speed = 0;
+  if (!practiceMode) raceTimeLeft = Math.max(0, raceTimeLeft - 6);
+  const pFact = p.question ? (save.playerFacts?.[p.name.toLowerCase()]?.[p.question.a+"x"+p.question.b] || {}) : {};
+  const pRepeated = Number(pFact.bad||0) >= 1;
+  const pHint = p.question && save.hintsEnabled !== false && pRepeated ? txt(" · Pista: ", " · Hint: ") + p.question.a + "×" + Math.floor(p.question.b/2) + " + " + p.question.a + "×" + Math.ceil(p.question.b/2) : "";
+  banner = { text: playerDisplayName(p) + txt(" falló", " missed"), sub: txt("Era ", "Was ") + (p.question ? p.question.answer : "") + pHint, ok: false, left: 1.8 };
+  crashSound();
+  if (p.question && p.question.table) { mastery[p.question.table].wrong++; mastery[p.question.table].consecutiveFails++; recordFact(p.question.a, p.question.b, false, p.question.reinforcementKey, p.question.schedulerId, performance.now() - (p.questionStartedAt || performance.now()));
+    save.careerWrong = (save.careerWrong || 0) + 1; if (p.slot === "p1") notifyParentPracticeEvent(false, p.question.a, p.question.b, p.question.answer, car.value, gameMode); updateMasteryHUD(); }
+  p.quietUntil = p.z + 480;
+  p.question = makeQuestion(p.name.toLowerCase());
+  p.questionStartedAt = performance.now();
+  commit();
+}
+function stepPlayer(id, dt) {
+  const p = players[id];
+  const pad = inputFor(id);
+  const input = Math.max(-1, Math.min(1, pad.steer));
+  p.steer += (input - p.steer) * Math.min(1, dt * 8);
+  const isSnow = environmentScene().key === "snow";
+  const grip = isSnow ? 0.4 : 1;
+  const center = roadCenter(p.z);
+  const rel = p.x - center;
+  let target = pad.throttle < 0 ? 0 : (practiceMode ? 340 : 500) + Math.max(0, pad.throttle) * 180;
+  if (Math.abs(rel) > 1.1) target *= 0.7;
+  const braking = pad.throttle < 0;
+  const response = braking ? 900 : 300;
+  p.speed += Math.sign(target - p.speed) * Math.min(Math.abs(target - p.speed), response * dt);
+  p.speed = Math.max(0, Math.min(760, p.speed));
+  p.x += input * 2.4 * grip * dt;
+  if (Math.abs(rel) > 1.7) p.x -= Math.sign(rel) * 0.5 * dt;
+  p.cars.forEach((car) => { car.z += car.speed * dt; });
+  if (p.hitStop > 0) {
+    p.hitStop = Math.max(0, p.hitStop - dt);
+    p.crashFlash = Math.max(0, p.crashFlash - dt);
+    p.speed = 0;
+    p.cars = p.cars.filter((car) => car.z > p.z - 80 && car.z < p.z + 2600);
+    p.score = Math.floor(p.z / 40) + Math.floor(p.z / DAY) * 80 + p.correct * 25 + p.bonus;
+    return;
+  }
+  p.crashFlash = Math.max(0, p.crashFlash - dt);
+  p.z += p.speed * dt;
+  const lane = chosenLane(p.x - roadCenter(p.z));
+  let best = null, bestDz = Infinity;
+  if (lane !== null) {
+    for (const car of p.cars) {
+      if (car.passed) continue;
+      const dz = car.z - p.z;
+      if (dz < 24 || dz > 78) continue;
+      if (Math.abs(car.lane - lane) > 0.22) continue;
+      if (dz < bestDz) { best = car; bestDz = dz; }
+    }
+  }
+  if (best) hitSplit(p, best);
+  for (const car of p.cars) {
+    if (!car.passed && car.z - p.z < 22) { car.passed = true; p.quietUntil = Math.max(p.quietUntil, p.z + 420); }
+  }
+  p.cars = p.cars.filter((car) => car.z > p.z - 80 && car.z < p.z + 2600);
+  spawnFor(p);
+  p.score = Math.floor(p.z / 40) + Math.floor(p.z / DAY) * 80 + p.correct * 25 + p.bonus;
+}
+
+</script>
+<script>
+function paintAll() {
+  if (multiplayer && phase === "play") {
+    const half = Math.floor(canvas.height / 2);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, canvas.width, half); ctx.clip();
+    paint(players[0].z, players[0].x, players[0].cars, true, players[1], players[0], half);
+    ctx.restore();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, half, canvas.width, canvas.height - half); ctx.clip();
+    ctx.translate(0, half);
+    paint(players[1].z, players[1].x, players[1].cars, true, players[0], players[1], canvas.height - half);
+    ctx.restore();
+    ctx.fillStyle = "#f4efe4";
+    ctx.fillRect(0, half - 2, canvas.width, 4);
+  } else if (phase === "menu") {
+    const list = [];
+    const base = Math.floor(attractZ / 460);
+    for (let i = 1; i <= 5; i++) {
+      const cz = (base + i) * 460;
+      if (cz - attractZ > 50 && cz - attractZ < 1650) list.push({ z: cz, lane: LANES[(base + i) % 3], color: COLORS[(base + i) % 5], label: String(4 + ((base + i) % 8) * 3) });
+    }
+    paint(attractZ, roadCenter(attractZ), list, false);
+  } else {
+    paint(playerZ, playerX, cars, phase === "play");
+  }
+}
+
+function paint(z, px, list, showControls, otherPlayer, owner, viewH) {
+  const scene = environmentScene();
+  const night = scene.key === "night";
+  const midnight = scene.key === "midnight";
+  const isNightSky = night || midnight;
+  const w = canvas.width, h = viewH || canvas.height;
+  const horizon = h * (isNightSky ? 0.46 : 0.42);
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, scene.top); sky.addColorStop(1, scene.horizon);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, w, horizon + 2);
+  // Atmospheric sky light or night stars
+  if (isNightSky) {
+    ctx.fillStyle = "#f4efe4";
+    const starCount = midnight ? 28 : 48;
+    const starDim = midnight ? 0.45 : 1;
+    for (let i = 0; i < starCount; i++) { ctx.globalAlpha = (0.3 + hash01(i) * 0.7) * starDim; ctx.fillRect(hash01(i * 3) * w, hash01(i * 7) * horizon * 0.75, 1.5, 1.5); }
+    ctx.globalAlpha = 1;
+  } else {
+    ctx.fillStyle = scene.sun; ctx.beginPath();
+    ctx.arc(w * 0.75, scene.key === "dusk" ? horizon - 8 : horizon * 0.35, Math.max(16, w * 0.045), 0, 6.28); ctx.fill();
+  }
+  ctx.fillStyle = scene.mountain2; ridge(w, horizon, z * 0.04, 0.22, 0.008);
+  ctx.fillStyle = scene.mountain; ridge(w, horizon, z * 0.09, 0.14, 0.014);
+  ctx.save();
+  // Draw snow
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  snowParticles.forEach(p => ctx.fillRect(p.x, p.y, p.s, p.s));
+  // Draw particles
+  if (!save.reducedMotion) particles.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color || '#fff';
+    ctx.fillRect(p.x, p.y, 4, 4);
+  });
+  ctx.globalAlpha = 1;
+  if (shake > 4) {
+    ctx.fillStyle = "rgba(255,220,80,0.15)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  // Fog overlay
+  if (fogDensity > 0.05) {
+    ctx.fillStyle = `rgba(160,170,185,${fogDensity * 0.6})`;
+    ctx.fillRect(0, horizon * 0.6, w, h);
+  }
+  for (let i = 78; i > 0; i--) {
+    const farDz = NEAR * Math.pow(FAR / NEAR, i / 78);
+    const nearDz = NEAR * Math.pow(FAR / NEAR, (i - 1) / 78);
+    const far = project(farDz, roadCenter(z + farDz) - px, w, horizon, h);
+    const near = project(nearDz, roadCenter(z + nearDz) - px, w, horizon, h);
+    if (!far || !near || near.y <= far.y) continue;
+    const fog = 1 - near.scale;
+    const band = Math.floor((z + nearDz) / 90) % 2 === 0;
+    ctx.fillStyle = mix(band ? scene.grass : scene.grass2, scene.horizon, fog * 0.85);
+    ctx.fillRect(0, far.y, w, near.y - far.y + 1);
+    ctx.fillStyle = mix(Math.floor((z + nearDz) / 42) % 2 === 0 ? "#f4efe4" : "#d4532b", scene.horizon, fog * 0.75);
+    trap(far.center, far.y, far.half * 1.16, near.center, near.y, near.half * 1.16);
+    ctx.fillStyle = mix(scene.road, scene.horizon, fog * 0.7);
+    trap(far.center, far.y, far.half, near.center, near.y, near.half);
+    ctx.fillStyle = mix("#f4efe4", scene.horizon, Math.min(1, fog + 0.1));
+    [-1, 1].forEach((side) => trap(far.center + side * far.half * 0.94, far.y, far.half * 0.035, near.center + side * near.half * 0.94, near.y, near.half * 0.035));
+  }
+  const sprites = [];
+  list.forEach((car) => {
+    const p = project(car.z - z, roadCenter(car.z) + car.lane - px, w, horizon, h);
+    if (!p) return;
+    sprites.push({ y: p.y, draw: () => midnight ? drawAnswerTailLights(p.center, p.y, Math.max(8, p.half * 0.42), car.label) : drawCar(p.center, p.y, Math.max(8, p.half * 0.42), car.color, night, false, car.label) });
+  });
+  sprites.sort((a, b) => a.y - b.y); sprites.forEach((s) => s.draw());
+  if (otherPlayer && !midnight) {
+    const dz = otherPlayer.z - z;
+    if (dz >= NEAR * 0.72 && dz <= FAR) {
+      const op = project(dz, otherPlayer.x - px, w, horizon, h);
+      if (op) drawGhostRival(op.center, op.y, Math.max(18, op.half * 0.42), otherPlayer.color || "#4a90d9", night, playerShortName(otherPlayer, 10));
+    }
+    const relation = dz > FAR ? txt("RIVAL MUY ADELANTE", "RIVAL FAR AHEAD") : dz < -NEAR * 0.72 ? txt("RIVAL DETRÁS", "RIVAL BEHIND") : Math.abs(dz) < NEAR * 0.72 ? txt("RIVAL A TU LADO", "RIVAL SIDE BY SIDE") : txt("RIVAL ADELANTE", "RIVAL AHEAD");
+    const distance = Math.round(Math.abs(dz));
+    ctx.save();
+    ctx.font = `bold ${Math.max(11, Math.min(16, w * 0.025))}px system-ui`;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const label = relation + " · " + distance;
+    const tw = ctx.measureText(label).width;
+    const yy = dz < -NEAR * 0.72 ? h * 0.73 : h * 0.13;
+    ctx.fillStyle = "rgba(8,12,18,.78)";
+    ctx.beginPath(); ctx.roundRect(w / 2 - tw / 2 - 10, yy - 12, tw + 20, 24, 8); ctx.fill();
+    ctx.fillStyle = otherPlayer.color || "#4a90d9";
+    ctx.fillText(label, w / 2, yy);
+    ctx.restore();
+  }
+  {
+    const isSplit = !!owner;
+    const landscapeCompact = !isSplit && w > h * 1.45 && h <= 760;
+    const reserve = isSplit ? h * 0.21 : (landscapeCompact ? h * 0.11 : (showControls ? h * 0.16 : h * 0.07));
+    const width = Math.max(isSplit ? 34 : 50, Math.min(w * (isSplit ? 0.15 : 0.18), h * (isSplit ? 0.30 : 0.28), isSplit ? 110 : 168));
+    const mySteer = owner ? owner.steer : steer;
+    const tiltSign = owner ? 1 : -1;
+    ctx.save();
+    ctx.translate(w / 2, h - reserve);
+    ctx.rotate(tiltSign * mySteer * 0.08);
+    const q = owner ? owner.question : question;
+    const opLabel = q ? (q.a + "×" + q.b) : "";
+    if (owner && owner.crashFlash > 0) ctx.rotate(-0.12);
+    else if (!owner && crashTimer > 0) ctx.rotate(-0.12);
+    const crashed = owner ? owner.crashFlash > 0 : crashTimer > 0;
+    drawCar(0, 0, width, crashed ? "#e34b3b" : (owner ? owner.color : (save.carColor || "#f0a202")), night || midnight, turbo > 0, opLabel, true);
+    if (crashed) {
+      ctx.fillStyle = "rgba(255,55,35,0.20)";
+      ctx.beginPath(); ctx.ellipse(0, 0, width * 0.72, width * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = canvas.getBoundingClientRect();
+  const w = Math.max(1, Math.floor(r.width * dpr));
+  const h = Math.max(1, Math.floor(r.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+}
+resize();
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", () => setTimeout(resize, 120));
+if (typeof ResizeObserver === "function") {
+  try { new ResizeObserver(() => resize()).observe(canvas); } catch (_) {}
+}
+let overlayRenderedFor = null;
+const _uiCache = {};
+function setCachedText(id, val) {
+  const str = String(val ?? "");
+  if (_uiCache["t_" + id] !== str) {
+    _uiCache["t_" + id] = str;
+    const el = $(id);
+    if (el) el.textContent = str;
+  }
+}
+function setCachedClassToggle(id, cls, active) {
+  const b = Boolean(active);
+  const key = "c_" + id + "_" + cls;
+  if (_uiCache[key] !== b) {
+    _uiCache[key] = b;
+    const el = $(id);
+    if (el) el.classList.toggle(cls, b);
+  }
+}
+function frame(dt) {
+  time += dt;
+  if (phase === "play") {
+    environmentTime += dt;
+    const ambient = environmentScene();
+    fogDensity = ambient.key === "fog" ? Math.min(0.58, fogDensity + dt * 0.65) : Math.max(0, fogDensity - dt * 0.8);
+    if (multiplayer) {
+      stepPlayer(0, dt);
+      stepPlayer(1, dt);
+      if (!practiceMode) raceTimeLeft = Math.max(0, raceTimeLeft - dt);
+      if (raceTimeLeft <= 0 && !practiceMode) {
+        phase = "over";
+        banner = { text: txt("Tiempo terminado", "Time's up"), sub: pilot1Short(10) + " " + Math.floor(players[0].score) + " · P2 " + Math.floor(players[1].score), ok: true, left: 3 };
+        commit();
+      }
+    } else {
+      step(dt);
+    }
+  }
+  if (phase === "menu") {
+    attractZ += dt * 260;
+    miniAnim += dt * 37.5;
+    const miniNow = performance.now();
+    if (miniNow - miniLast >= 40) { miniLast = miniNow; drawMiniMap(); }
+  }
+  engineSound();
+  if (banner) banner.left -= dt;
+  if (banner && banner.left <= 0) banner = null;
+  paintAll();
+  ui();
+}
+
+function ui() {
+  if (phase === "over" && typeof logFinishedSession === "function") logFinishedSession();
+  const menu = phase === "menu", play = phase === "play";
+  const restartDisp = (phase === "play" || phase === "pause") ? "inline-block" : "none";
+  if (_uiCache.restartDisp !== restartDisp) { _uiCache.restartDisp = restartDisp; $("restartHud").style.display = restartDisp; }
+  setCachedClassToggle("menu", "hide", !menu);
+  setCachedClassToggle("hud", "hide", !play);
+  setCachedClassToggle("hud", "multi", multiplayer && play);
+  drawRaceMap();
+  setCachedClassToggle("overlay", "hide", phase !== "pause" && phase !== "over");
+  if (banner && play) {
+    const bCls = "banner " + (banner.ok ? "ok" : "no");
+    if (_uiCache.bannerCls !== bCls) { _uiCache.bannerCls = bCls; $("banner").className = bCls; }
+    setCachedText("bt", banner.text);
+    setCachedText("bs", banner.sub);
+  } else {
+    if (_uiCache.bannerCls !== "banner hide") { _uiCache.bannerCls = "banner hide"; $("banner").classList.add("hide"); }
+  }
+  if (play) {
+    const scene = environmentScene();
+    const secs = Math.max(0, Math.ceil(raceTimeLeft));
+    const p1Tag = pilot1Short(10);
+    setCachedText("mistakes", multiplayer
+      ? txt("Errores ", "Mistakes ") + p1Tag + ": " + players[0].wrong + " · P2: " + players[1].wrong
+      : txt("Errores: ", "Mistakes: ") + wrong);
+    setCachedText("dayline", sceneDisplayName(scene) + " · " + scene.circuit);
+    setCachedText("factline", multiplayer && players[0].question && players[1].question
+      ? p1Tag + " " + players[0].question.a + "×" + players[0].question.b + "   ·   P2 " + players[1].question.a + "×" + players[1].question.b
+      : (question ? question.a + " × " + question.b + " = ?" : "…"));
+    setCachedText("meta", multiplayer
+      ? p1Tag + " " + Math.floor(players[0].score) + "   P2 " + Math.floor(players[1].score) + "   ·   " + txt("flechas / A D W S", "arrows / A D W S")
+      : (hasCustomPilotName() ? pilot1Short(12) + " · " : "") + txt("Pts ", "Score ") + score() + (streak > 1 ? " · " + txt("racha ", "streak ") + streak : "") + (gameMode === "championship" ? " · " + txt("Ronda ", "Round ") + ((save.championship?.rounds || 0) + 1) + "/8" : ""));
+    setCachedText("clock", practiceMode ? "∞" : (Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0")));
+    const fillW = practiceMode ? "100%" : (Math.round(Math.max(0, Math.min(100, raceTimeLeft / RACE_TIME * 100))) + "%");
+    if (_uiCache.fillW !== fillW) { _uiCache.fillW = fillW; $("fill").style.width = fillW; }
+    const offTrack = multiplayer
+      ? (Math.abs(players[0].x - roadCenter(players[0].z)) > 1 || Math.abs(players[1].x - roadCenter(players[1].z)) > 1)
+      : (Math.abs(playerX - roadCenter(playerZ)) > 1);
+    setCachedClassToggle("off", "hide", !offTrack);
+  }
+  if (phase !== "pause" && phase !== "over") overlayRenderedFor = null;
+  if (phase === "pause" && overlayRenderedFor !== "pause") {
+    overlayRenderedFor = "pause";
+    const card = $("ocard"); card.innerHTML = "";
+    card.appendChild(makeEl("h2", "", txt("Pausa", "Paused")));
+    card.appendChild(makeEl("p", "muted", txt("La pista te espera, ", "The track awaits, ") + pilot1Name() + "."));
+    const b1 = makeEl("button", "go", txt("Seguir", "Resume")); b1.type = "button"; b1.onclick = resumeRace;
+    const b2 = makeEl("button", "go", txt("Reiniciar carrera", "Restart race")); b2.type = "button"; b2.style.marginTop = "8px"; b2.onclick = startRace;
+    const b3 = makeEl("button", "ghost", txt("Menú", "Menu")); b3.type = "button"; b3.onclick = returnToMenu;
+    card.append(b1, b2, b3);
+  }
+  if (phase === "over" && overlayRenderedFor !== "over") {
+    overlayRenderedFor = "over";
+    const weak = Object.entries(save.facts || {}).filter(([, v]) => v && v.bad > 0 && v.ok <= v.bad).slice(0, 4).map(([k]) => k.replace("x", "×"));
+    const card = $("ocard"); card.innerHTML = "";
+    card.appendChild(makeEl("p", "eyebrow", txt("Fin de la carrera", "Race complete") + " · " + pilot1Name()));
+    const stats = makeEl("div", "stats");
+    const addStat = (label, value, sub) => {
+      const box = makeEl("div");
+      box.appendChild(makeEl("span", "tiny", label));
+      box.appendChild(makeEl("b", "", String(value)));
+      if (sub) box.appendChild(makeEl("span", "tiny", sub));
+      stats.appendChild(box);
+    };
+    if (multiplayer) {
+      const p1 = players[0], p2 = players[1];
+      card.appendChild(makeEl("h2", "", txt("Resultado final", "Final results")));
+      addStat(pilot1Name(), Math.floor(p1.score) + " pts", p1.correct + txt(" aciertos · ", " hits · ") + p1.wrong + txt(" errores", " mistakes"));
+      addStat(txt("Jugador 2", "Player 2"), Math.floor(p2.score) + " pts", p2.correct + txt(" aciertos · ", " hits · ") + p2.wrong + txt(" errores", " mistakes"));
+      addStat(txt("Récord general", "All-time best"), save.best || 0);
+      addStat(txt("Circuito", "Circuit"), circuitLabel(selectedCircuit));
+      card.appendChild(stats);
+      card.appendChild(makeEl("p", "muted", weak.length ? txt("Repaso recomendado: ", "Recommended review: ") + weak.join(", ") : txt("¡Buen trabajo! Sigue practicando.", "Great job! Keep practicing.")));
+    } else {
+      const finalScore = score();
+      card.appendChild(makeEl("h2", "", isRecord ? txt("¡Nuevo récord!", "New record!") : txt("Buen intento", "Good run")));
+      addStat(txt("Puntaje", "Score"), finalScore);
+      addStat(txt("Mejor", "Best"), Math.max(save.best || 0, finalScore));
+      addStat(txt("Kilómetros", "Distance (km)"), (playerZ / 2800).toFixed(1));
+      addStat(txt("Aciertos", "Hits"), correct);
+      addStat(txt("Respuestas", "Answers"), correct + "/" + (correct + wrong));
+      addStat(txt("Racha", "Streak"), bestStreak);
+      addStat(txt("Precisión", "Accuracy"), (sessionAttempts ? Math.round(sessionCorrect / sessionAttempts * 100) : 0) + "%");
+      addStat(txt("Tiempo medio", "Avg time"), sessionTimedAnswers ? Math.round(sessionResponseMs / sessionTimedAnswers) + " ms" : "—");
+      card.appendChild(stats);
+      card.appendChild(makeEl("p", "muted", weak.length ? txt("Repasa: ", "Review: ") + weak.join(", ") : txt("Elige el auto con el resultado correcto.", "Steer into the car with the right answer.")));
+    }
+    const bAgain = makeEl("button", "go", txt("Otra carrera", "Race again")); bAgain.type = "button"; bAgain.onclick = startRace;
+    const bMenu = makeEl("button", "ghost", txt("Cambiar tablas", "Change tables")); bMenu.type = "button"; bMenu.onclick = returnToMenu;
+    card.append(bAgain, bMenu);
+  }
+}
+
+function isCircuitUnlocked(index) {
+  return Number.isInteger(index) && index >= 0 && index < CIRCUITS.length;
+}
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = lang === "en" ? "Enduro Tables · F1 Multiplication Race" : "Enduro Tablas · Carrera de multiplicar";
+  if ($("raceMapTitle")) $("raceMapTitle").textContent = txt("MAPA DEL CIRCUITO", "CIRCUIT MAP");
+  if ($("masterySummary")) $("masterySummary").textContent = txt("Ver dominio por tabla", "View table mastery");
+  if ($("factPrompt")) $("factPrompt").textContent = txt("Choca el auto con este resultado", "Hit the car with this answer");
+  if ($("timeLabel")) $("timeLabel").textContent = txt("Tiempo", "Time");
+  if ($("off")) $("off").textContent = txt("Fuera de la pista: vuelve al asfalto", "Off track: steer back onto the asphalt");
+  if ($("left")) $("left").textContent = txt("◀ Izquierda", "◀ Left");
+  if ($("right")) $("right").textContent = txt("Derecha ▶", "Right ▶");
+  if ($("p1left")) $("p1left").textContent = pilot1Short(9) + " ◀";
+  if ($("p1right")) $("p1right").textContent = pilot1Short(9) + " ▶";
+  if ($("p2left")) $("p2left").textContent = "P2 ◀";
+  if ($("p2right")) $("p2right").textContent = "P2 ▶";
+  if ($("raceP1LegendName")) $("raceP1LegendName").textContent = pilot1Short(10);
+  if ($("pilotBadgeLabel")) $("pilotBadgeLabel").textContent = txt("🏎️ Piloto 1:", "🏎️ Pilot 1:");
+  if ($("pilotBadgeName")) $("pilotBadgeName").textContent = pilot1Name();
+  if ($("menuEyebrow")) $("menuEyebrow").textContent = txt("Carrera para aprender", "Race to learn");
+  if ($("menuTitle")) $("menuTitle").textContent = txt("Enduro Tablas", "Enduro Tables");
+  if ($("menuIntro")) $("menuIntro").textContent = txt(
+    "Arriba está la cuenta. Cada auto trae un resultado: atraviesa el correcto para ganar tiempo. Si chocas uno incorrecto, tu F1 frena durante un instante.",
+    "The equation appears at the top. Each car carries an answer: steer through the right one for bonus time. Wrong answers briefly slow down your F1 car."
+  );
+  if ($("modeTitle")) $("modeTitle").textContent = txt("Modo de juego", "Game mode");
+  const modeSelect = $("gameMode");
+  if (modeSelect && modeSelect.options.length >= 5) {
+    const modeOpts = [
+      txt("Carrera clásica · tiempo y puntos", "Classic race · time and points"),
+      txt("Desafío de precisión · prioriza los aciertos", "Precision challenge · accuracy first"),
+      txt("Contrarreloj · 90 segundos", "Time trial · 90 seconds"),
+      txt("Práctica libre · sin límite de tiempo", "Free practice · no time limit"),
+      txt("Campeonato · puntos por temporada", "Championship · 8-round season points")
+    ];
+    modeOpts.forEach((label, idx) => { modeSelect.options[idx].textContent = label; });
+  }
+  if ($("tablesPrompt")) $("tablesPrompt").textContent = txt("¿Qué tablas?", "Which tables?");
+  if ($("circuitsPrompt")) $("circuitsPrompt").textContent = txt("¿Qué circuito?", "Which circuit?");
+  if ($("go")) $("go").textContent = txt("Vamos", "Start Race");
+  if ($("progressBtn")) $("progressBtn").textContent = txt("Progreso", "Progress");
+  if ($("garageBtn")) $("garageBtn").textContent = txt("Garaje", "Garage");
+  if ($("reportBtn")) $("reportBtn").textContent = txt("Informe / exportar", "Reports / Export");
+  if ($("teacherBtn")) $("teacherBtn").textContent = txt("Ajustes del profesor", "Teacher settings");
+  if ($("langBtn")) $("langBtn").textContent = lang === "en" ? "🇺🇸 English" : "🇪🇸 Español";
+  if ($("versionFoot")) $("versionFoot").textContent = txt(
+    "Versión 5.1 · cinco etapas integradas · perfiles locales · aprendizaje adaptativo · informes",
+    "Version 5.1 · five integrated stages · local student profiles · adaptive learning · reports"
+  );
+  if ($("dashEyebrow")) $("dashEyebrow").textContent = txt("Centro de aprendizaje", "Learning center");
+  if ($("dashTitle")) $("dashTitle").textContent = txt("Progreso", "Progress");
+}
+function paintMenu() {
+  if (!isCircuitUnlocked(selectedCircuit)) selectedCircuit = 0;
+  $("miniMapFloat").style.display = "block";
+  $("levels").innerHTML = "";
+  LEVELS.forEach(([id, labelEs, hintEs, labelEn, hintEn]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "choice" + (level === id ? " on" : "");
+    const titleEl = document.createElement("b");
+    titleEl.textContent = lang === "en" ? labelEn : labelEs;
+    const hintEl = document.createElement("small");
+    hintEl.textContent = lang === "en" ? hintEn : hintEs;
+    b.append(titleEl, hintEl);
+    b.onclick = () => { level = id; save.level = id; writeSave(save); paintMenu(); };
+    $("levels").appendChild(b);
+  });
+  const box = $("tables");
+  box.classList.toggle("hide", level !== "one");
+  box.innerHTML = "";
+  if (level === "one") {
+    for (let n = 1; n <= 12; n++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = n; b.className = table === n ? "on" : "";
+      b.onclick = () => { table = n; save.table = n; writeSave(save); paintMenu(); };
+      box.appendChild(b);
+    }
+  }
+  $("sound").textContent = save.sound ? txt("Sonido", "Sound On") : txt("Silencio", "Muted");
+  $("voice").classList.toggle("on", !!save.voice);
+  $("voice").textContent = save.voice ? txt("Voz activa", "Voice On") : txt("Leer pregunta", "Read Aloud");
+  $("practice").textContent = gameMode === "practice" ? txt("Práctica ON", "Practice ON") : txt("Modo práctica", "Practice Mode");
+  const modeSelect = $("gameMode"); if (modeSelect) modeSelect.value = gameMode;
+  const modeText = {
+    race: txt("Compite contra el reloj y suma tiempo al acertar.", "Race against the clock and gain bonus time on hits."),
+    precision: txt("Cada respuesta cuenta: no recibes segundos extra por acertar.", "Every answer counts: no extra seconds awarded per hit."),
+    timeTrial: txt("Ronda rápida de 90 segundos para mejorar tu marca.", "Fast 90-second sprint to beat your best score."),
+    practice: txt("Sin límite de tiempo: aprende a tu ritmo.", "No time limit: learn at your own pace."),
+    championship: txt("Cada carrera suma +50% de puntos a una temporada de ocho rondas.", "Each race awards +50% points toward an eight-round season.")
+  };
+  if ($("modeDescription")) $("modeDescription").textContent = modeText[gameMode] || modeText.race;
+  $("practice").classList.toggle("on", practiceMode);
+  $("multi").textContent = multiplayer ? txt("Pantalla dividida ON", "Split Screen ON") : txt("Multijugador", "Multiplayer");
+  $("multi").classList.toggle("on", multiplayer);
+  if ($("hint")) $("hint").textContent = multiplayer
+    ? (pilot1Short(10) + txt(" (arriba): flechas ← →.  P2 (abajo): A y D.", " (top): Arrow keys ← →.  P2 (bottom): A and D."))
+    : txt("A/D o flechas. Teléfono: botones.", "A/D or Arrow keys. Mobile: touch buttons.");
+
+  const cbox = $("circuits");
+  cbox.innerHTML = "";
+  CIRCUITS.forEach((_, i) => {
+    const cname = circuitLabel(i);
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = cname.replace("-Francorchamps", "").replace("Nürburgring", "Nürburg");
+    b.style.fontSize = "13px";
+    b.style.padding = "6px 4px";
+    const unlocked = isCircuitUnlocked(i);
+    b.className = selectedCircuit === i ? "on" : "";
+    b.disabled = !unlocked;
+    b.setAttribute("aria-pressed", selectedCircuit === i ? "true" : "false");
+    b.title = cname + txt(" · Seleccionar trazado", " · Select circuit");
+    b.onclick = () => { selectedCircuit = i; save.selectedCircuit = i; writeSave(save); paintMenu(); };
+    cbox.appendChild(b);
+  });
+  const prev = $("circuitPreview");
+  if (prev) {
+    const rec = (save.circuitRecords && save.circuitRecords[CIRCUITS[selectedCircuit]]) || 0;
+    prev.textContent = txt("Trazado seleccionado: ", "Selected circuit: ") + circuitLabel(selectedCircuit) + (rec ? txt(" · Récord: ", " · Best: ") + rec : "") + txt(" · Silueta real · 16 circuitos disponibles", " · Real layout · 16 tracks available");
+  }
+  applyLang();
+  drawMiniMap();
+}
+
+</script>
+<script>
+let miniAnim = 0;
+function drawMiniMap() {
+  const mc = document.getElementById("miniMap");
+  if (!mc) return;
+  const mctx = mc.getContext("2d");
+  if (!mctx) return;
+  const W = mc.width, H = mc.height;
+  const shapes = CIRCUIT_SHAPES;
+  const pts = shapes[selectedCircuit % shapes.length];
+  mctx.clearRect(0, 0, W, H);
+  const bg = mctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#17232b"); bg.addColorStop(1, "#10171d");
+  mctx.fillStyle = bg; mctx.fillRect(0, 0, W, H);
+  // Subtle infield grid and glow
+  mctx.strokeStyle = "rgba(160,190,190,.08)"; mctx.lineWidth = 1;
+  for (let x=20; x<W; x+=20) { mctx.beginPath(); mctx.moveTo(x,8); mctx.lineTo(x,H-8); mctx.stroke(); }
+  for (let y=20; y<H; y+=20) { mctx.beginPath(); mctx.moveTo(8,y); mctx.lineTo(W-8,y); mctx.stroke(); }
+  function trace(offset=0) {
+    mctx.beginPath();
+    mctx.moveTo(pts[0][0], pts[0][1]+offset);
+    for (let i=1;i<pts.length;i++) {
+      const a=pts[i-1], b=pts[i];
+      const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2+offset;
+      mctx.quadraticCurveTo(a[0],a[1]+offset,mx,my);
+    }
+    const last=pts[pts.length-1], first=pts[0];
+    mctx.quadraticCurveTo(last[0],last[1]+offset,first[0],first[1]+offset);
+    mctx.closePath();
+  }
+  mctx.save(); mctx.shadowColor="rgba(0,0,0,.8)"; mctx.shadowBlur=8;
+  trace(); mctx.strokeStyle="#070a0d"; mctx.lineWidth=22; mctx.lineJoin="round"; mctx.stroke(); mctx.restore();
+  trace(); mctx.strokeStyle="#e34c3b"; mctx.lineWidth=18; mctx.setLineDash([10,9]); mctx.lineCap="butt"; mctx.stroke();
+  trace(); mctx.strokeStyle="#f4f0e7"; mctx.lineWidth=18; mctx.setLineDash([10,9]); mctx.lineDashOffset=9; mctx.stroke();
+  trace(); mctx.strokeStyle="#59636b"; mctx.lineWidth=12; mctx.setLineDash([]); mctx.lineCap="round"; mctx.stroke();
+  trace(); mctx.strokeStyle="rgba(255,255,255,.42)"; mctx.lineWidth=1.4; mctx.setLineDash([4,6]); mctx.stroke();
+  // Start/finish marker at the first point
+  const a=pts[0], b=pts[1], angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  mctx.save(); mctx.translate(a[0],a[1]); mctx.rotate(angle);
+  mctx.fillStyle="#fff"; mctx.fillRect(-3,-11,6,22);
+  mctx.fillStyle="#111"; for(let y=-11;y<11;y+=4) mctx.fillRect(-3,y,3,2);
+  mctx.restore();
+  // Animated position follows the actual selected circuit, not an unrelated orbit.
+  const t=(miniAnim%100)/100*(pts.length);
+  const i=Math.floor(t)%pts.length, f=t-Math.floor(t), p=pts[i], q=pts[(i+1)%pts.length];
+  const dx=p[0]+(q[0]-p[0])*f, dy=p[1]+(q[1]-p[1])*f;
+  mctx.beginPath(); mctx.fillStyle="#fff"; mctx.shadowColor="#f0a202"; mctx.shadowBlur=8;
+  mctx.arc(dx,dy,3.2,0,Math.PI*2); mctx.fill(); mctx.shadowBlur=0;
+  mctx.fillStyle="rgba(255,255,255,.72)"; mctx.font="bold 8px Trebuchet MS"; mctx.fillText(txt("TRAZADO ","TRACK ") + String(selectedCircuit+1).padStart(2,"0"),8,10);
+}
+
+
+// Minimap de carrera: reutiliza la geometría de los 16 circuitos del selector con caché de fondo.
+let raceMapShapes = null;
+let raceMapBgCanvas = null;
+let raceMapBgCircuit = -1;
+let raceMapLast = 0;
+let raceMapLastStateKey = "";
+function drawRaceMap(force = false) {
+  const panel = document.getElementById("raceMapPanel");
+  const mc = document.getElementById("raceMap");
+  if (!panel || !mc) return;
+  const active = phase === "play" || phase === "pause";
+  panel.classList.toggle("hide", !active);
+  panel.classList.toggle("multi", multiplayer && active);
+  if (!active) { raceMapLastStateKey = ""; return; }
+  const now = performance.now();
+  const circIdx = selectedCircuit % CIRCUIT_SHAPES.length;
+  const stateKey = `${phase}|${multiplayer}|${circIdx}|${pilot1Short(10)}|${Math.floor((players[0].z||0)/120)}|${Math.floor((players[1].z||0)/120)}`;
+  if (!force && ((phase === "pause" && raceMapLastStateKey === stateKey) || (now - raceMapLast < 65 && raceMapLastStateKey === stateKey))) return;
+  raceMapLast = now;
+  raceMapLastStateKey = stateKey;
+  const mctx = mc.getContext("2d");
+  if (!mctx) return;
+  const W=mc.width,H=mc.height;
+  const shapes = raceMapShapes || (raceMapShapes = CIRCUIT_SHAPES);
+  const pts=shapes[circIdx];
+  if (!raceMapBgCanvas || raceMapBgCanvas.width !== W || raceMapBgCanvas.height !== H || raceMapBgCircuit !== circIdx) {
+    raceMapBgCanvas = document.createElement("canvas");
+    raceMapBgCanvas.width = W; raceMapBgCanvas.height = H;
+    raceMapBgCircuit = circIdx;
+    const bctx = raceMapBgCanvas.getContext("2d");
+    if (bctx) {
+      const bg=bctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#172b31");bg.addColorStop(1,"#0c151b");bctx.fillStyle=bg;bctx.fillRect(0,0,W,H);
+      const trace=()=>{bctx.beginPath();bctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;bctx.quadraticCurveTo(a[0],a[1],mx,my);}const a=pts[pts.length-1],b=pts[0];bctx.quadraticCurveTo(a[0],a[1],b[0],b[1]);bctx.closePath();};
+      trace();bctx.strokeStyle="#070a0d";bctx.lineWidth=23;bctx.lineJoin="round";bctx.stroke();
+      trace();bctx.strokeStyle="#d84c3e";bctx.lineWidth=18;bctx.setLineDash([9,8]);bctx.stroke();
+      trace();bctx.strokeStyle="#f4f0e7";bctx.lineDashOffset=8;bctx.stroke();
+      trace();bctx.strokeStyle="#59636b";bctx.lineWidth=12;bctx.setLineDash([]);bctx.stroke();
+      trace();bctx.strokeStyle="rgba(255,255,255,.55)";bctx.lineWidth=1.3;bctx.setLineDash([3,5]);bctx.stroke();
+      const start=pts[0],next=pts[1],ang=Math.atan2(next[1]-start[1],next[0]-start[0]);bctx.save();bctx.translate(start[0],start[1]);bctx.rotate(ang);bctx.fillStyle="#fff";bctx.fillRect(-3,-10,6,20);bctx.fillStyle="#111";for(let y=-10;y<10;y+=4)bctx.fillRect(-3,y,3,2);bctx.restore();
+    }
+  }
+  mctx.clearRect(0,0,W,H);
+  if (raceMapBgCanvas) mctx.drawImage(raceMapBgCanvas, 0, 0);
+  // La distancia recorrida se transforma en avance sobre el contorno cerrado.
+  function atProgress(distance){
+    let lengths=[],total=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]);lengths.push(len);total+=len;}
+    let remain=((distance%6000)+6000)%6000/6000*total;
+    for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],len=lengths[i];if(remain<=len){const f=len?remain/len:0;return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];}remain-=len;}
+    return pts[0];
+  }
+  const p1=players[0],p2=players[1];
+  function marker(player,color,label){const q=atProgress(player.z||0);mctx.save();mctx.shadowColor=color;mctx.shadowBlur=9;mctx.fillStyle=color;mctx.strokeStyle="#fff";mctx.lineWidth=1.8;mctx.beginPath();mctx.arc(q[0],q[1],5,0,Math.PI*2);mctx.fill();mctx.stroke();mctx.shadowBlur=0;mctx.font="bold 9px Trebuchet MS";mctx.fillStyle="#fff";mctx.strokeStyle="rgba(0,0,0,.85)";mctx.lineWidth=2.5;mctx.strokeText(label,q[0]+6,q[1]-5);mctx.fillText(label,q[0]+6,q[1]-5);mctx.restore();}
+  marker(p1,"#f0a202",pilot1Short(8));
+  if(multiplayer){marker(p2,"#4a90d9","P2");}
+  const pct1=Math.floor((((p1.z||0)%6000)+6000)%6000/6000*100),pct2=Math.floor((((p2.z||0)%6000)+6000)%6000/6000*100);
+  const lapText=multiplayer?pilot1Short(8)+" "+pct1+"% · P2 "+pct2+"%":txt("Recorrido ","Lap ")+pct1+"%";
+  const lapEl=document.getElementById("raceMapLap");if(lapEl)lapEl.textContent=lapText;
+  const p1Legend=document.getElementById("raceP1LegendName");if(p1Legend)p1Legend.textContent=pilot1Short(10);
+  const p2Legend=document.getElementById("raceP2Legend");if(p2Legend)p2Legend.style.display=multiplayer?"inline-flex":"none";
+}
+
+let miniLast = 0;
+
+function updateTouchAxes() {
+  touch = (touchLeft ? 1 : 0) - (touchRight ? 1 : 0);
+  touchP1 = (touchP1Right ? 1 : 0) - (touchP1Left ? 1 : 0);
+  touchP2 = (touchP2Right ? 1 : 0) - (touchP2Left ? 1 : 0);
+}
+
+</script>
+<script>
+function bindSteer(el, setter, dir) {
+  if (!el) return;
+  const active = new Set();
+  const update = () => setter(active.size > 0);
+  const release = (e) => {
+    if (e && active.has(e.pointerId)) active.delete(e.pointerId);
+    update();
+  };
+  el.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); active.add(e.pointerId);
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    update();
+  });
+  el.addEventListener("pointerup", release);
+  el.addEventListener("pointercancel", release);
+  el.addEventListener("lostpointercapture", release);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+bindSteer($("left"), down => { touchLeft = down; updateTouchAxes(); }, 1);
+bindSteer($("right"), down => { touchRight = down; updateTouchAxes(); }, -1);
+bindSteer($("p1left"), down => { touchP1Left = down; updateTouchAxes(); }, -1);
+bindSteer($("p1right"), down => { touchP1Right = down; updateTouchAxes(); }, 1);
+bindSteer($("p2left"), down => { touchP2Left = down; updateTouchAxes(); }, -1);
+bindSteer($("p2right"), down => { touchP2Right = down; updateTouchAxes(); }, 1);
+function updateSteerControls() {
+  const box = $("steerControls");
+  if (!box) return;
+  box.classList.toggle("multi", multiplayer);
+  ["left", "right"].forEach(id => $(id).classList.toggle("hide", multiplayer));
+  ["p1left", "p1right", "p2left", "p2right"].forEach(id => $(id).classList.toggle("hide", !multiplayer));
+}
+updateSteerControls();
+$("go").onclick = startRace;
+function clearGameInputs() {
+  keys.clear();
+  touch = touchP1 = touchP2 = 0;
+  touchLeft = touchRight = touchP1Left = touchP1Right = touchP2Left = touchP2Right = false;
+  updateTouchAxes();
+}
+function pauseRace() {
+  if (phase !== "play") return;
+  clearGameInputs(); phase = "pause";
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  engineSound();
+}
+function resumeRace() {
+  if (phase !== "pause") return;
+  clearGameInputs(); last = performance.now(); phase = "play";
+  engineSound();
+}
+function returnToMenu() {
+  if (phase !== "pause" && phase !== "over") return;
+  clearGameInputs();
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  commit();
+  phase = "menu"; banner = null; paintMenu(); engineSound();
+  $("miniMapFloat").style.display = "block";
+}
+$("pause").onclick = () => { if (phase === "play") pauseRace(); else if (phase === "pause") resumeRace(); };
+$("restartHud").onclick = () => { if (phase === "play" || phase === "pause") startRace(); };
+const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let iosAudioHintShown = false;
+function maybeShowIOSAudioHint() {
+  if (!isIOSDevice || iosAudioHintShown) return;
+  iosAudioHintShown = true;
+  showNotice(txt("En iPhone: desactiva el modo silencio lateral para oír el motor y la voz.", "On iPhone: turn off the side Silent switch to hear audio and voice."), "ok");
+}
+$("mute").onclick = () => { save.sound = !save.sound; writeSave(save); if (gain && audioCtx) gain.gain.value = save.sound ? 0.02 : 0.0001; $("mute").textContent = save.sound ? "♪" : "×"; if (save.sound) maybeShowIOSAudioHint(); };
+$("sound").onclick = () => { save.sound = !save.sound; writeSave(save); if (save.sound) maybeShowIOSAudioHint(); paintMenu(); };
+$("voice").onclick = () => {
+  save.voice = !save.voice;
+  writeSave(save);
+  if (save.voice) maybeShowIOSAudioHint();
+  else if (window.speechSynthesis) window.speechSynthesis.cancel();
+  paintMenu();
+};
+$("practice").onclick = () => { gameMode = gameMode === "practice" ? "race" : "practice"; practiceMode = gameMode === "practice"; save.practice = practiceMode; save.gameMode = gameMode; writeSave(save); paintMenu(); };
+$("gameMode")?.addEventListener("change", e => { gameMode = e.target.value; practiceMode = gameMode === "practice"; save.gameMode = gameMode; save.practice = practiceMode; writeSave(save); paintMenu(); });
+$("multi").onclick = () => {
+  multiplayer = !multiplayer;
+  touchP1Left = touchP1Right = touchP2Left = touchP2Right = false;
+  updateTouchAxes(); updateSteerControls(); paintMenu();
+};
+window.addEventListener("keydown", (e) => {
+  keys.add(e.code);
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].indexOf(e.code) >= 0) e.preventDefault();
+  if (phase === "menu" && e.code === "Enter") startRace();
+  if (!e.repeat && (e.code === "KeyP" || e.code === "Escape")) {
+    if (phase === "play") pauseRace(); else if (phase === "pause") resumeRace();
+  }
+});
+window.addEventListener("keyup", (e) => keys.delete(e.code));
+window.addEventListener("blur", () => {
+  if (phase === "play") pauseRace();
+  else clearGameInputs();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && phase === "play") pauseRace();
+  last = performance.now();
+});
+$("langBtn")?.addEventListener("click", () => {
+  lang = lang === "es" ? "en" : "es";
+  try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+  overlayRenderedFor = null;
+  paintMenu();
+  updateMasteryHUD();
+  if ($("dashboard") && !$("dashboard").classList.contains("hide")) renderDashboard(currentDashSection);
+});
+window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin) return;
+  const d = event.data;
+  if (!d || typeof d !== "object") return;
+  if (d.type === "SET_LANG" && (d.lang === "es" || d.lang === "en") && d.lang !== lang) {
+    lang = d.lang;
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    overlayRenderedFor = null;
+    paintMenu();
+    updateMasteryHUD();
+    if ($("dashboard") && !$("dashboard").classList.contains("hide")) renderDashboard(currentDashSection);
+  }
+  if (d.type === "SET_PILOT_NAME") {
+    if (applyRuletaPilotName(d.name, { allowEmptyReset: true, persist: true })) {
+      overlayRenderedFor = null;
+      paintMenu();
+      updateMasteryHUD();
+      if ($("dashboard") && !$("dashboard").classList.contains("hide")) renderDashboard(currentDashSection);
+    }
+  }
+  if (d.type === "SET_TABLE") {
+    const tNum = Number(d.table);
+    if (Number.isInteger(tNum) && tNum >= 1 && tNum <= 12) {
+      level = "one"; table = tNum; save.level = "one"; save.table = tNum;
+      writeSave(save); overlayRenderedFor = null; paintMenu();
+    } else if (d.table === "all" || d.table === "full") {
+      level = "full"; save.level = "full";
+      writeSave(save); overlayRenderedFor = null; paintMenu();
+    }
+  }
+  if (d.type === "SYNC_RULETA_STATS" && Array.isArray(d.weakFacts)) {
+    const sched = schedulerFor("solo");
+    d.weakFacts.slice(0, 24).forEach((fk) => {
+      const m = /^(\d{1,2})[x-](\d{1,2})$/.exec(String(fk || ""));
+      if (!m) return;
+      const a = Number(m[1]), b = Number(m[2]);
+      if (a < 1 || a > 12 || b < 1 || b > 12) return;
+      const normKey = a + "x" + b;
+      const exists = sched.reinforcementQueue.some(item => item.key === normKey);
+      if (!exists) {
+        sched.reinforcementQueue.push({ key: normKey, a, b, successes: 0, due: 0, reserved: false, priority: 2 });
+      }
+    });
+  }
+});
+document.addEventListener("pointerdown", unlock);
+paintMenu();
+updateMasteryHUD();
+let last = performance.now();
+function loop(now) {
+  const rawDt = (now - last) / 1000;
+  last = now;
+  const dt = Math.max(0, Math.min(0.05, Number.isFinite(rawDt) ? rawDt : 0));
+  frame(dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+window.__controlsTest = {
+  setKeys(codes) { keys.clear(); (codes || []).forEach((c) => keys.add(c)); },
+  step(dt) { if (multiplayer && phase === "play") { stepPlayer(0, dt); stepPlayer(1, dt); } },
+  getP1() { return players[0].x; },
+  getP2() { return players[1].x; },
+  arm() { multiplayer = true; phase = "play"; players[0].x = 0; players[1].x = 0; }
+};
+
+</script>
+</body>
+</html>
