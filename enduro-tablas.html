@@ -32,58 +32,77 @@
   .steer { display: none; }
   .steer button { user-select: none; -webkit-user-select: none; touch-action: none; }
   .steer.multi { gap: 6px; }
-  .steer.multi button { font-size: 14px; }
   /* HUD lateral y controles independientes para dos jugadores */
   .top.multi { display: block; inset: 0; padding: 0; pointer-events: none; }
   .top.multi .row {
-    position: absolute; top: max(10px, env(safe-area-inset-top)); left: 10px;
-    width: min(43vw, 330px); max-width: 330px; flex-wrap: wrap; gap: 5px;
-    align-items: flex-start;
+    position: absolute; top: max(6px, env(safe-area-inset-top)); left: 8px;
+    width: min(49vw, 320px); max-width: 320px; flex-wrap: wrap; gap: 4px;
+    align-items: center;
   }
-  .top.multi .row > .chip:nth-child(2) { flex: 0 1 auto !important; max-width: 150px; }
-  .top.multi .row .mistakes { padding: 7px 9px; font-size: 12px; }
-  .top.multi .row .icon { width: 34px; height: 34px; border-radius: 9px; }
+  .top.multi .row .mistakes { order: 1; padding: 5px 8px; font-size: 11.5px; }
+  .top.multi .row .icon { order: 2; width: 30px; height: 30px; border-radius: 9px; font-size: 13px; }
+  .top.multi .row > .chip:nth-child(2) {
+    order: 3; flex: 1 0 100%; max-width: 100%; padding: 4px 8px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px;
+  }
+  .top.multi .row > .chip:nth-child(2) strong { font-size: 12px; }
+  .top.multi .row > .chip:nth-child(2) span { font-size: 11px; }
+  .top.multi .row #masteryLine,
+  .top.multi .row #masteryBars,
+  .top.multi .row #masteryDetails { display: none !important; }
   .top.multi .bar {
-    position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px;
-    width: min(43vw, 330px); padding: 7px 10px; flex: none;
+    position: absolute; top: max(6px, env(safe-area-inset-top)); right: 8px;
+    width: min(46vw, 330px); padding: 6px 9px; flex: none;
   }
   .top.multi .bar-label { gap: 6px; align-items: center; }
   .top.multi .bar-label > div:first-child { min-width: 0; }
   .top.multi .bar-label > div:first-child > span { font-size: 10px; }
-  .top.multi #factline { font-size: clamp(15px, 2.2vw, 22px) !important; line-height: 1.15 !important; overflow-wrap: anywhere; }
-  .top.multi #clock { font-size: clamp(17px, 2.4vw, 23px) !important; }
+  .top.multi #factline { font-size: clamp(14px, 2.2vw, 21px) !important; line-height: 1.15 !important; overflow-wrap: anywhere; }
+  .top.multi #clock { font-size: clamp(16px, 2.4vw, 22px) !important; }
   .top.multi .track { height: 5px; }
   .steer.multi {
     position: absolute; inset: 0; display: block; padding: 0; gap: 0;
-    pointer-events: none;
+    pointer-events: none; z-index: 2;
   }
   .steer.multi button {
+    pointer-events: auto;
     position: absolute; bottom: max(12px, env(safe-area-inset-bottom));
-    width: clamp(58px, 8vw, 76px); height: 52px; padding: 4px;
-    border-radius: 13px; font-size: 13px; opacity: .94;
+    width: clamp(64px, 11vw, 84px); height: 48px; padding: 4px;
+    border-radius: 13px; border: 1px solid rgba(255,255,255,.28);
+    background: rgba(20,18,16,.90); color: #f4efe4; font-weight: 800; font-size: 13px;
+    backdrop-filter: blur(4px); box-shadow: 0 4px 12px rgba(0,0,0,.42);
+    opacity: .96; transition: transform .08s ease, background .12s ease;
   }
-  .steer.multi #p1left { left: 10px; border-color: #f0a202; }
-  .steer.multi #p1right { left: calc(10px + clamp(58px, 8vw, 76px) + 7px); border-color: #f0a202; }
-  .steer.multi #p2right { right: 10px; border-color: #4a90d9; }
-  .steer.multi #p2left { right: calc(10px + clamp(58px, 8vw, 76px) + 7px); border-color: #4a90d9; }
+  .steer.multi button:active, .steer.multi button.pressed { transform: scale(.94); background: rgba(54,44,24,.96); }
+  .steer.multi #p1left { left: max(10px, env(safe-area-inset-left)); border-color: #f0a202; color: #ffe39c; }
+  .steer.multi #p1right { left: calc(max(10px, env(safe-area-inset-left)) + clamp(64px, 11vw, 84px) + 7px); border-color: #f0a202; color: #ffe39c; }
+  .steer.multi #p2right { right: max(10px, env(safe-area-inset-right)); border-color: #4a90d9; color: #cce4ff; }
+  .steer.multi #p2left { right: calc(max(10px, env(safe-area-inset-right)) + clamp(64px, 11vw, 84px) + 7px); border-color: #4a90d9; color: #cce4ff; }
   @media (max-width: 640px) {
-    .top.multi .row { width: 45vw; left: 6px; top: max(6px, env(safe-area-inset-top)); gap: 4px; }
-    .top.multi .bar { width: 45vw; right: 6px; top: max(6px, env(safe-area-inset-top)); padding: 6px 8px; }
-    .top.multi .row > .chip:nth-child(2) { max-width: 120px; }
-    .top.multi .row .mistakes { padding: 5px 7px; font-size: 11px; }
-    .top.multi .row .icon { width: 32px; height: 32px; font-size: 13px; }
+    .top.multi .row { width: min(50vw, 200px); left: 6px; top: max(6px, env(safe-area-inset-top)); gap: 3px; }
+    .top.multi .bar { width: 47vw; right: 6px; top: max(6px, env(safe-area-inset-top)); padding: 5px 8px; }
+    .top.multi .row .mistakes { order: 1; padding: 4px 7px; font-size: 10.5px; }
+    .top.multi .row > .chip:nth-child(2) { order: 2; padding: 3px 7px; gap: 1px 6px; }
+    .top.multi .row > .chip:nth-child(2) strong { font-size: 11px; }
+    .top.multi .row > .chip:nth-child(2) span { font-size: 10px; }
+    .top.multi .row .icon { order: 3; width: 28px; height: 28px; font-size: 12px; border-radius: 8px; }
     .top.multi .bar-label { align-items: flex-start; }
-    .top.multi .bar-label > div:first-child > span { display: none; }
-    .top.multi #factline { font-size: clamp(13px, 3.6vw, 17px) !important; }
+    .top.multi .bar-label > div:first-child > span,
+    .top.multi #timeLabel { display: none; }
+    .top.multi #factline { font-size: clamp(12px, 3.2vw, 16px) !important; }
+    .top.multi #off.warn { font-size: 10px; line-height: 1.15; margin: 2px 0 0; }
     .steer.multi button {
       bottom: max(10px, env(safe-area-inset-bottom));
-      width: clamp(54px, 14vw, 72px); height: 48px; font-size: 12px;
+      width: clamp(56px, 15vw, 72px); height: 46px; font-size: 12px;
     }
-    .steer.multi #p1right { left: calc(10px + clamp(54px, 14vw, 72px) + 6px); }
-    .steer.multi #p2left { right: calc(10px + clamp(54px, 14vw, 72px) + 6px); }
+    .steer.multi #p1left { left: 8px; }
+    .steer.multi #p1right { left: calc(8px + clamp(56px, 15vw, 72px) + 6px); }
+    .steer.multi #p2right { right: 8px; }
+    .steer.multi #p2left { right: calc(8px + clamp(56px, 15vw, 72px) + 6px); }
   }
   @media (max-height: 420px) {
     .top.multi .row, .top.multi .bar { top: 5px; }
+    .top.multi .row .icon { width: 28px; height: 28px; font-size: 12px; }
     .steer.multi button { height: 40px; bottom: 5px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -95,7 +114,22 @@
     .tools { flex-wrap: wrap; }
     .tools button { min-width: calc(50% - 4px); }
     .tables { grid-template-columns: repeat(4, 1fr); }
-    .top { gap: 5px; padding-left: 8px; padding-right: 8px; }
+    .top:not(.multi) { gap: 5px; padding-left: 8px; padding-right: 8px; }
+    .top:not(.multi) .row { flex-wrap: wrap; gap: 5px; }
+    .top:not(.multi) .row .mistakes { margin-right: auto; padding: 5px 9px; font-size: 12px; }
+    .top:not(.multi) .row .icon { width: 34px; height: 34px; font-size: 13px; border-radius: 9px; }
+    .top:not(.multi) .row > .chip:nth-child(2) {
+      flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 2px 8px; padding: 5px 10px;
+    }
+    .top:not(.multi) .row > .chip:nth-child(2) strong { font-size: 12.5px; }
+    .top:not(.multi) .row > .chip:nth-child(2) span { font-size: 11px; }
+    .top:not(.multi) #masteryBars,
+    .top:not(.multi) #masteryDetails,
+    .top:not(.multi) #factPrompt { display: none !important; }
+    .top:not(.multi) .bar { padding: 5px 10px; }
+    .top:not(.multi) #factline { font-size: 28px !important; }
+    .top:not(.multi) #clock { font-size: 22px !important; }
     .chip { padding: 5px 8px; }
   }
   @media (max-height: 650px) {
@@ -111,6 +145,7 @@
     padding: max(12px, env(safe-area-inset-top)) 12px 0; pointer-events: none; }
   .row { display: flex; gap: 8px; align-items: center; }
   .chip { background: rgba(28,25,21,.92); border-radius: 12px; padding: 6px 10px; min-width: 0; }
+  .row > .chip:nth-child(2) { flex: 1; }
   .chip strong { display: block; font-size: 14px; }
   .chip span, .bar-label { font-size: 12px; color: var(--muted); font-weight: 700; }
   .mistakes { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 800; white-space: nowrap; }
@@ -172,13 +207,13 @@
   .steer button.pedal-btn.brake:active, .steer button.pedal-btn.brake.pressed { border-color: #ff7e62; background: rgba(112,35,24,.96); }
   @media (max-width: 640px) {
     .steer:not(.multi) {
-      left: max(8px, env(safe-area-inset-left));
-      bottom: max(10px, env(safe-area-inset-bottom));
-      grid-template-columns: repeat(3, 42px);
-      grid-template-rows: repeat(3, 38px);
-      gap: 4px;
+      left: max(6px, env(safe-area-inset-left));
+      bottom: max(8px, env(safe-area-inset-bottom));
+      grid-template-columns: repeat(3, 38px);
+      grid-template-rows: repeat(3, 35px);
+      gap: 3px;
     }
-    .steer:not(.multi) button { font-size: 16px; border-radius: 11px; }
+    .steer:not(.multi) button { font-size: 15px; border-radius: 10px; }
   }
   .scrim {
     position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: center;
@@ -228,6 +263,15 @@
     position: absolute; top: 168px; left: 50%; transform: translateX(-50%); z-index: 2;
     border-radius: 16px; padding: 10px 16px; text-align: center; max-width: 18rem; font-weight: 800;
   }
+  .banner.multi {
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    padding: 4px 12px; font-size: 11.5px; line-height: 1.18; max-width: min(64vw, 21rem);
+    box-shadow: 0 6px 20px rgba(0,0,0,.45);
+  }
+  @media (max-width: 640px) {
+    .banner { top: 146px; padding: 6px 12px; font-size: 13px; max-width: min(88vw, 18rem); }
+    .banner.multi { top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: min(86vw, 21rem); font-size: 11px; padding: 4px 10px; }
+  }
   .banner.ok { background: var(--good); color: var(--good-ink); }
   .banner.no { background: var(--rumble); }
   .banner p { margin: 0; }
@@ -272,9 +316,10 @@
   .race-map-legend span{display:inline-flex;align-items:center;gap:5px}
   .race-map-legend i{display:inline-block;width:9px;height:9px;border:1px solid #fff;border-radius:50%;box-shadow:0 0 7px currentColor}
   .race-map-legend .p1-dot{background:#f0a202;color:#f0a202}.race-map-legend .p2-dot{background:#4a90d9;color:#4a90d9}
-  @media(pointer:coarse){.race-map-panel.multi{left:50%;right:auto;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom, 0px))}}
-  @media(max-width:640px){.race-map-panel{right:8px;bottom:max(10px, env(safe-area-inset-bottom, 0px));width:144px;padding:5px 6px 4px;border-radius:9px}#raceMap{height:60px}.race-map-heading{font-size:8px}.race-map-legend{font-size:9px;gap:12px;padding-top:3px}.race-map-panel.multi{left:50%;right:auto;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom, 0px));width:132px}}
-  @media(max-height:420px){.race-map-panel{bottom:max(8px, env(safe-area-inset-bottom, 0px));width:134px;padding:4px}#raceMap{height:48px}.race-map-panel.multi{bottom:calc(6px + env(safe-area-inset-bottom, 0px))}}
+  .race-map-panel.multi{top:calc(50% + 6px);right:8px;bottom:auto;left:auto;transform:none;width:120px;padding:4px 5px;border-radius:9px}
+  .race-map-panel.multi #raceMap{height:40px}
+  @media(max-width:640px){.race-map-panel{right:6px;bottom:max(8px, env(safe-area-inset-bottom, 0px));width:132px;padding:4px 5px 3px;border-radius:9px}#raceMap{height:52px}.race-map-heading{font-size:8px}.race-map-legend{font-size:8.5px;gap:10px;padding-top:2px}.race-map-panel.multi{top:calc(50% + 30px);right:6px;bottom:auto;left:auto;transform:none;width:100px;padding:3px 4px}.race-map-panel.multi #raceMap{height:34px}.race-map-panel.multi .race-map-legend{font-size:7.5px;gap:6px;padding-top:1px}}
+  @media(max-height:420px){.race-map-panel{bottom:max(8px, env(safe-area-inset-bottom, 0px));width:134px;padding:4px}#raceMap{height:48px}.race-map-panel.multi{top:calc(50% + 5px);right:8px;bottom:auto;left:auto;transform:none;width:116px;padding:3px 4px}.race-map-panel.multi #raceMap{height:36px}}
 
 
 /* Enduro Tablas 5.1: accesibilidad, perfiles docentes y panel adaptable */
@@ -316,11 +361,25 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .chip { padding: 4px 8px; border-radius: 10px; }
   .chip strong { font-size: 12px; }
   .chip span, .bar-label { font-size: 11px; }
-  #factPrompt, #masteryDetails { display: none; }
+  #factPrompt, #masteryBars, #masteryDetails { display: none !important; }
   .top:not(.multi) #factline { font-size: clamp(22px, 6.2vh, 30px) !important; }
   .top:not(.multi) #clock { font-size: clamp(18px, 5vh, 24px) !important; }
+  .top.multi .row { top: max(4px, env(safe-area-inset-top)); left: max(6px, env(safe-area-inset-left)); width: min(35vw, 240px); max-width: 240px; gap: 3px; }
+  .top.multi .row .mistakes { order: 1; padding: 3px 6px; font-size: 10.5px; }
+  .top.multi .row .icon { order: 2; width: 26px; height: 26px; font-size: 11px; border-radius: 7px; }
+  .top.multi .row > .chip:nth-child(2) { order: 3; flex: 1 0 100%; padding: 3px 6px; gap: 1px 6px; }
+  .top.multi .row > .chip:nth-child(2) strong { font-size: 10.5px; }
+  .top.multi .row > .chip:nth-child(2) span { font-size: 10px; }
+  .top.multi .bar { top: max(4px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); width: min(34vw, 232px); padding: 4px 8px; }
+  .top.multi .bar-label { gap: 6px; align-items: center; }
+  .top.multi .bar-label > div:first-child > span,
+  .top.multi #timeLabel { display: none; }
+  .top.multi #factline { font-size: clamp(11.5px, 1.8vw, 15px) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top.multi #clock { font-size: clamp(13px, 2vw, 17px) !important; }
+  .top.multi .track { height: 4px; margin-top: 3px; }
+  .top.multi #off.warn { font-size: 10px; line-height: 1.15; margin: 2px 0 0; }
   .icon { width: 34px; height: 34px; border-radius: 9px; }
-  .banner { top: 62px; padding: 6px 12px; font-size: 13px; border-radius: 12px; }
+  .banner:not(.multi) { top: 56px; padding: 5px 11px; font-size: 12px; max-width: min(64vw, 20rem); border-radius: 12px; }
   .steer:not(.multi) {
     left: max(10px, env(safe-area-inset-left));
     bottom: max(8px, env(safe-area-inset-bottom));
@@ -329,10 +388,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
     gap: 3px;
   }
   .steer:not(.multi) button { font-size: 15px; border-radius: 10px; opacity: 0.92; }
-  .race-map-panel { right: max(10px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: 134px; padding: 4px 5px; border-radius: 9px; }
-  .race-map-panel #raceMap { height: 48px; }
-  .race-map-panel.multi { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 120px; }
-  .race-map-panel.multi #raceMap { height: 40px; }
+  .race-map-panel:not(.multi) { right: max(10px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: 134px; padding: 4px 5px; border-radius: 9px; }
+  .race-map-panel:not(.multi) #raceMap { height: 48px; }
+  .race-map-panel.multi { top: calc(50% + 5px); right: max(8px, env(safe-area-inset-right)); bottom: auto; left: auto; transform: none; width: 116px; padding: 3px 5px; }
+  .race-map-panel.multi #raceMap { height: 36px; }
   .dashboard-card { width: min(96vw, 60rem); max-height: 94dvh; padding: 12px 14px; }
   .learning-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   #ocard { width: min(96vw, 42rem); padding: 12px 16px; }
@@ -353,7 +412,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div id="hud" class="top hide">
     <div class="row">
       <div class="chip mistakes" id="mistakes"></div>
-      <div class="chip" style="flex:1">
+      <div class="chip">
         <strong id="dayline">Día 1</strong>
         <span id="meta">0.0 km</span>
         <span id="masteryLine" style="display:block;font-size:11px;color:#b7aa96">Dominio: 0%</span>
@@ -1647,7 +1706,10 @@ function resolveHit(car) {
     raceTimeLeft = Math.max(0, raceTimeLeft - 6);
   }
   const repeated = question && mastery[question.table] && mastery[question.table].consecutiveFails >= 2;
-  const hint = question ? (save.hintsEnabled !== false && repeated ? txt("Pista: ", "Hint: ") + question.a + "×" + Math.floor(question.b/2) + " + " + question.a + "×" + Math.ceil(question.b/2) + " = " + question.answer : txt("Recuerda: " + question.a + " grupos de " + question.b, "Think: " + question.a + " groups of " + question.b)) : "";
+  const splitHint = question && question.b > 1
+    ? txt("Pista: ", "Hint: ") + question.a + "×" + Math.floor(question.b/2) + " + " + question.a + "×" + Math.ceil(question.b/2) + " = " + question.answer
+    : (question ? txt("Pista: todo número × 1 es igual", "Hint: any number × 1 stays the same") : "");
+  const hint = question ? (save.hintsEnabled !== false && repeated ? splitHint : txt("Recuerda: " + question.a + " grupos de " + question.b, "Think: " + question.a + " groups of " + question.b)) : "";
   banner = { text: txt("¡Cuidado!", "Watch out!"), sub: txt("Era ", "Answer was ") + (question ? question.answer : "") + (hint ? " · " + hint : ""), ok: false, left: 3.0 };
   crashSound();
   quietUntil = playerZ + 500;
@@ -1973,7 +2035,7 @@ function drawCar(x, y, width, color, night, boost, label, rearLabel) {
   ctx.restore();
 }
 
-function drawGhostRival(x, y, width, color, night, name) {
+function drawGhostRival(x, y, width, color, night, name, compact) {
   const w = width;
   // El auto rival conserva su silueta, pero es translúcido y no lleva
   // la placa blanca reservada para las respuestas matemáticas.
@@ -1984,21 +2046,23 @@ function drawGhostRival(x, y, width, color, night, name) {
   drawCar(x, y, w, color, night, false, null);
   ctx.restore();
 
-  // Etiqueta sólida y legible: identifica al contrincante a cualquier distancia.
-  const label = 'RIVAL ' + String(name || 'P2').toUpperCase();
-  const fontSize = Math.max(11, Math.min(16, w * 0.42));
+  // Etiqueta sólida y compacta sobre la silueta del rival para no tapar placas de respuesta ni HUD.
+  const shortName = String(name || 'P2').toUpperCase();
+  const isCompact = !!compact || w < 30;
+  const label = isCompact ? shortName : ('RIVAL ' + shortName);
+  const fontSize = isCompact ? Math.max(9.5, Math.min(13, w * 0.34)) : Math.max(11, Math.min(16, w * 0.42));
   ctx.save();
   ctx.font = '900 ' + fontSize + 'px Trebuchet MS, sans-serif';
   const measuredW = ctx.measureText(label).width;
-  const badgeW = Math.max(76, measuredW + fontSize * 2.0);
-  const badgeH = fontSize * 1.75;
-  const badgeY = y - w * 1.48 - badgeH;
-  ctx.globalAlpha = 0.96;
+  const badgeW = isCompact ? Math.max(38, measuredW + fontSize * 1.4) : Math.max(76, measuredW + fontSize * 2.0);
+  const badgeH = fontSize * (isCompact ? 1.48 : 1.75);
+  const badgeY = isCompact ? (y - w * 0.14 - badgeH * 0.5) : (y - w * 1.48 - badgeH);
+  ctx.globalAlpha = 0.94;
   ctx.shadowColor = color;
-  ctx.shadowBlur = 8;
+  ctx.shadowBlur = isCompact ? 5 : 8;
   ctx.fillStyle = 'rgba(9,16,28,0.92)';
   ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(2, fontSize * 0.14);
+  ctx.lineWidth = Math.max(1.5, fontSize * 0.14);
   ctx.beginPath();
   ctx.roundRect(x - badgeW / 2, badgeY, badgeW, badgeH, badgeH * 0.42);
   ctx.fill();
@@ -2006,17 +2070,17 @@ function drawGhostRival(x, y, width, color, night, name) {
   ctx.shadowBlur = 0;
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.moveTo(x - badgeW / 2 + fontSize * 0.72, badgeY + badgeH * 0.5);
-  ctx.lineTo(x - badgeW / 2 + fontSize, badgeY + badgeH * 0.28);
-  ctx.lineTo(x - badgeW / 2 + fontSize * 1.28, badgeY + badgeH * 0.5);
-  ctx.lineTo(x - badgeW / 2 + fontSize, badgeY + badgeH * 0.72);
+  ctx.moveTo(x - badgeW / 2 + fontSize * 0.55, badgeY + badgeH * 0.5);
+  ctx.lineTo(x - badgeW / 2 + fontSize * 0.80, badgeY + badgeH * 0.30);
+  ctx.lineTo(x - badgeW / 2 + fontSize * 1.05, badgeY + badgeH * 0.5);
+  ctx.lineTo(x - badgeW / 2 + fontSize * 0.80, badgeY + badgeH * 0.70);
   ctx.closePath();
   ctx.fill();
   ctx.fillStyle = '#fff';
   ctx.font = '900 ' + fontSize + 'px Trebuchet MS, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, x + fontSize * 0.35, badgeY + badgeH * 0.51);
+  ctx.fillText(label, x + fontSize * 0.28, badgeY + badgeH * 0.51);
   ctx.restore();
 }
 
@@ -2290,31 +2354,56 @@ function paint(z, px, list, showControls, otherPlayer, owner, viewH) {
     if (!p) return;
     sprites.push({ y: p.y, draw: () => midnight ? drawAnswerTailLights(p.center, p.y, Math.max(8, p.half * 0.42), car.label) : drawCar(p.center, p.y, Math.max(8, p.half * 0.42), car.color, night, false, car.label) });
   });
+  const dzRival = (otherPlayer && !midnight) ? (otherPlayer.z - z) : null;
+  if (otherPlayer && !midnight && dzRival >= NEAR * 0.72 && dzRival <= FAR) {
+    const op = project(dzRival, otherPlayer.x - px, w, horizon, h);
+    if (op) sprites.push({ y: op.y, draw: () => drawGhostRival(op.center, op.y, Math.max(16, op.half * 0.42), otherPlayer.color || "#4a90d9", night, playerShortName(otherPlayer, 8), !!owner) });
+  }
   sprites.sort((a, b) => a.y - b.y); sprites.forEach((s) => s.draw());
   if (otherPlayer && !midnight) {
-    const dz = otherPlayer.z - z;
-    if (dz >= NEAR * 0.72 && dz <= FAR) {
-      const op = project(dz, otherPlayer.x - px, w, horizon, h);
-      if (op) drawGhostRival(op.center, op.y, Math.max(18, op.half * 0.42), otherPlayer.color || "#4a90d9", night, playerShortName(otherPlayer, 10));
-    }
+    const dz = dzRival;
+    const isSplitView = !!owner;
+    const dprScale = Math.min(2, window.devicePixelRatio || 1);
+    const isNarrowView = w / dprScale < 560;
+    const isLandscapeSplit = isSplitView && h <= w * 0.45;
     const relation = dz > FAR ? txt("RIVAL MUY ADELANTE", "RIVAL FAR AHEAD") : dz < -NEAR * 0.72 ? txt("RIVAL DETRÁS", "RIVAL BEHIND") : Math.abs(dz) < NEAR * 0.72 ? txt("RIVAL A TU LADO", "RIVAL SIDE BY SIDE") : txt("RIVAL ADELANTE", "RIVAL AHEAD");
     const distance = Math.round(Math.abs(dz));
     ctx.save();
-    ctx.font = `bold ${Math.max(11, Math.min(16, w * 0.025))}px system-ui`;
+    ctx.font = `bold ${isSplitView ? Math.max(10 * dprScale, Math.min(13 * dprScale, w * 0.022)) : Math.max(11, Math.min(16, w * 0.025))}px system-ui`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const label = relation + " · " + distance;
     const tw = ctx.measureText(label).width;
-    const yy = dz < -NEAR * 0.72 ? h * 0.73 : h * 0.13;
+    let yy = dz < -NEAR * 0.72 ? h * 0.72 : (isSplitView ? h * 0.24 : h * 0.13);
+    let rx = w / 2;
+    if (isSplitView) {
+      if (owner.slot === "p1") {
+        if (isLandscapeSplit) {
+          yy = h * 0.80;
+          rx = Math.max(tw / 2 + 12 * dprScale, w - tw / 2 - 12 * dprScale);
+        } else {
+          yy = dz < -NEAR * 0.72 ? h * 0.72 : h * 0.32;
+          rx = isNarrowView ? Math.min(w - tw / 2 - 10 * dprScale, Math.max(w * 0.72, w / 2)) : w / 2;
+        }
+      } else {
+        yy = dz < -NEAR * 0.72 ? (isLandscapeSplit ? h * 0.62 : h * 0.70) : h * 0.24;
+        rx = isLandscapeSplit
+          ? Math.max(tw / 2 + 12 * dprScale, w * 0.22)
+          : (isNarrowView ? Math.max(tw / 2 + 10 * dprScale, w * 0.33) : w / 2);
+      }
+    }
+    const padX = isSplitView ? 9 * dprScale : 9;
+    const pillH = isSplitView ? 20 * dprScale : 22;
     ctx.fillStyle = "rgba(8,12,18,.78)";
-    ctx.beginPath(); ctx.roundRect(w / 2 - tw / 2 - 10, yy - 12, tw + 20, 24, 8); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(rx - tw / 2 - padX, yy - pillH / 2, tw + padX * 2, pillH, 8); ctx.fill();
     ctx.fillStyle = otherPlayer.color || "#4a90d9";
-    ctx.fillText(label, w / 2, yy);
+    ctx.fillText(label, rx, yy);
     ctx.restore();
   }
   {
     const isSplit = !!owner;
     const landscapeCompact = !isSplit && w > h * 1.45 && h <= 760;
-    const reserve = isSplit ? h * 0.21 : (landscapeCompact ? h * 0.11 : (showControls ? h * 0.16 : h * 0.07));
+    const portraitCompact = !isSplit && h > w * 1.1;
+    const reserve = isSplit ? h * 0.24 : (landscapeCompact ? h * 0.11 : (portraitCompact ? h * 0.17 : (showControls ? h * 0.14 : h * 0.07)));
     const width = Math.max(isSplit ? 34 : 50, Math.min(w * (isSplit ? 0.15 : 0.18), h * (isSplit ? 0.30 : 0.28), isSplit ? 110 : 168));
     const mySteer = owner ? owner.steer : steer;
     const tiltSign = owner ? 1 : -1;
@@ -2422,7 +2511,7 @@ function ui() {
   drawRaceMap();
   setCachedClassToggle("overlay", "hide", phase !== "pause" && phase !== "over");
   if (banner && play) {
-    const bCls = "banner " + (banner.ok ? "ok" : "no");
+    const bCls = "banner " + (banner.ok ? "ok" : "no") + (multiplayer ? " multi" : "");
     if (_uiCache.bannerCls !== bCls) { _uiCache.bannerCls = bCls; $("banner").className = bCls; }
     setCachedText("bt", banner.text);
     setCachedText("bs", banner.sub);
@@ -2441,7 +2530,7 @@ function ui() {
       ? p1Tag + " " + players[0].question.a + "×" + players[0].question.b + "   ·   P2 " + players[1].question.a + "×" + players[1].question.b
       : (question ? question.a + " × " + question.b + " = ?" : "…"));
     setCachedText("meta", multiplayer
-      ? p1Tag + " " + Math.floor(players[0].score) + "   P2 " + Math.floor(players[1].score) + "   ·   " + txt("flechas / A D W S", "arrows / A D W S")
+      ? p1Tag + " " + Math.floor(players[0].score) + " · P2 " + Math.floor(players[1].score)
       : (hasCustomPilotName() ? pilot1Short(12) + " · " : "") + txt("Pts ", "Score ") + score() + (streak > 1 ? " · " + txt("racha ", "streak ") + streak : "") + (gameMode === "championship" ? " · " + txt("Ronda ", "Round ") + ((save.championship?.rounds || 0) + 1) + "/8" : ""));
     setCachedText("clock", practiceMode ? "∞" : (Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0")));
     const fillW = practiceMode ? "100%" : (Math.round(Math.max(0, Math.min(100, raceTimeLeft / RACE_TIME * 100))) + "%");
