@@ -89,16 +89,12 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   }
-  @media (pointer: coarse) {
-    .steer { display: flex; }
-  }
   @media (max-width: 640px) {
     .card { padding: 16px; }
     h1 { font-size: clamp(32px, 9vw, 44px); }
     .tools { flex-wrap: wrap; }
     .tools button { min-width: calc(50% - 4px); }
     .tables { grid-template-columns: repeat(4, 1fr); }
-    .steer { display: flex; }
     .top { gap: 5px; padding-left: 8px; padding-right: 8px; }
     .chip { padding: 5px 8px; }
   }
@@ -110,6 +106,7 @@
   button:disabled { cursor: default; }
   #app { position: fixed; inset: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #c { touch-action: none; user-select: none; -webkit-user-select: none; }
   .top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; flex-direction: column; gap: 8px;
     padding: max(12px, env(safe-area-inset-top)) 12px 0; pointer-events: none; }
   .row { display: flex; gap: 8px; align-items: center; }
@@ -124,13 +121,64 @@
     pointer-events: auto; width: 44px; height: 44px; border-radius: 12px;
     background: rgba(28,25,21,.92); font-weight: 800;
   }
-  .steer {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; gap: 12px;
-    padding: 8px 12px max(12px, env(safe-area-inset-bottom)); pointer-events: none;
+  .steer.multi .dpad-hub { display: none; }
+  .steer:not(.multi) {
+    position: absolute;
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    right: auto;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 42px);
+    gap: 4px;
+    padding: 0;
+    pointer-events: none;
   }
-  .steer button {
-    pointer-events: auto; flex: 1; height: 56px; border-radius: 16px;
-    border: 1px solid var(--line); background: rgba(28,25,21,.92); font-weight: 800; font-size: 18px;
+  .steer:not(.multi) button {
+    pointer-events: auto;
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.22);
+    background: rgba(24,21,18,.86);
+    backdrop-filter: blur(4px);
+    font-weight: 900;
+    font-size: 18px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    box-shadow: 0 4px 12px rgba(0,0,0,.35);
+    transition: transform .08s ease, background .12s ease, border-color .12s ease;
+  }
+  .steer:not(.multi) #gas { grid-column: 2; grid-row: 1; }
+  .steer:not(.multi) #left { grid-column: 1; grid-row: 2; }
+  .steer:not(.multi) .dpad-hub {
+    grid-column: 2;
+    grid-row: 2;
+    border-radius: 10px;
+    background: rgba(24,21,18,.52);
+    border: 1px solid rgba(255,255,255,.12);
+    pointer-events: none;
+  }
+  .steer:not(.multi) #right { grid-column: 3; grid-row: 2; }
+  .steer:not(.multi) #brake { grid-column: 2; grid-row: 3; }
+  .steer button.pedal-btn.gas { border-color: rgba(47,158,107,.75); background: rgba(14,44,31,.88); color: #bdfbe0; }
+  .steer button.pedal-btn.brake { border-color: rgba(212,83,43,.75); background: rgba(54,22,16,.88); color: #ffd4ca; }
+  .steer button:active, .steer button.pressed { transform: scale(.93); border-color: var(--amber); background: rgba(58,46,24,.96); }
+  .steer button.pedal-btn.gas:active, .steer button.pedal-btn.gas.pressed { border-color: #62d6a0; background: rgba(28,88,61,.96); }
+  .steer button.pedal-btn.brake:active, .steer button.pedal-btn.brake.pressed { border-color: #ff7e62; background: rgba(112,35,24,.96); }
+  @media (max-width: 640px) {
+    .steer:not(.multi) {
+      left: max(8px, env(safe-area-inset-left));
+      bottom: max(10px, env(safe-area-inset-bottom));
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 38px);
+      gap: 4px;
+    }
+    .steer:not(.multi) button { font-size: 16px; border-radius: 11px; }
   }
   .scrim {
     position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: center;
@@ -224,8 +272,9 @@
   .race-map-legend span{display:inline-flex;align-items:center;gap:5px}
   .race-map-legend i{display:inline-block;width:9px;height:9px;border:1px solid #fff;border-radius:50%;box-shadow:0 0 7px currentColor}
   .race-map-legend .p1-dot{background:#f0a202;color:#f0a202}.race-map-legend .p2-dot{background:#4a90d9;color:#4a90d9}
-  @media(max-width:640px){.race-map-panel{right:7px;bottom:66px;width:156px;padding:5px 6px 4px;border-radius:9px}#raceMap{height:68px}.race-map-heading{font-size:8px}.race-map-legend{font-size:9px;gap:12px;padding-top:3px}}
-  @media(max-height:420px){.race-map-panel{bottom:58px;width:142px;padding:4px}#raceMap{height:54px}}
+  @media(pointer:coarse){.race-map-panel.multi{left:50%;right:auto;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom, 0px))}}
+  @media(max-width:640px){.race-map-panel{right:8px;bottom:max(10px, env(safe-area-inset-bottom, 0px));width:144px;padding:5px 6px 4px;border-radius:9px}#raceMap{height:60px}.race-map-heading{font-size:8px}.race-map-legend{font-size:9px;gap:12px;padding-top:3px}.race-map-panel.multi{left:50%;right:auto;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom, 0px));width:132px}}
+  @media(max-height:420px){.race-map-panel{bottom:max(8px, env(safe-area-inset-bottom, 0px));width:134px;padding:4px}#raceMap{height:48px}.race-map-panel.multi{bottom:calc(6px + env(safe-area-inset-bottom, 0px))}}
 
 
 /* Enduro Tablas 5.1: accesibilidad, perfiles docentes y panel adaptable */
@@ -272,12 +321,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .top:not(.multi) #clock { font-size: clamp(18px, 5vh, 24px) !important; }
   .icon { width: 34px; height: 34px; border-radius: 9px; }
   .banner { top: 62px; padding: 6px 12px; font-size: 13px; border-radius: 12px; }
-  .steer:not(.multi) { justify-content: space-between; padding: 0 max(10px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-right)); }
-  .steer:not(.multi) button { flex: 0 0 auto; width: clamp(106px, 21vw, 154px); height: 44px; font-size: 14px; border-radius: 13px; opacity: 0.92; }
-  .race-map-panel { right: max(10px, env(safe-area-inset-right)); bottom: 58px; width: 136px; padding: 4px 5px; border-radius: 9px; }
-  .race-map-panel #raceMap { height: 50px; }
-  .race-map-panel.multi { left: 50%; right: auto; transform: translateX(-50%); bottom: max(6px, env(safe-area-inset-bottom)); width: 124px; }
-  .race-map-panel.multi #raceMap { height: 42px; }
+  .steer:not(.multi) {
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    grid-template-columns: repeat(3, 40px);
+    grid-template-rows: repeat(3, 35px);
+    gap: 3px;
+  }
+  .steer:not(.multi) button { font-size: 15px; border-radius: 10px; opacity: 0.92; }
+  .race-map-panel { right: max(10px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: 134px; padding: 4px 5px; border-radius: 9px; }
+  .race-map-panel #raceMap { height: 48px; }
+  .race-map-panel.multi { left: 50%; right: auto; transform: translateX(-50%); bottom: calc(6px + env(safe-area-inset-bottom, 0px)); width: 120px; }
+  .race-map-panel.multi #raceMap { height: 40px; }
   .dashboard-card { width: min(96vw, 60rem); max-height: 94dvh; padding: 12px 14px; }
   .learning-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   #ocard { width: min(96vw, 42rem); padding: 12px 16px; }
@@ -327,9 +382,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <p class="warn hide" id="off">Fuera de la pista: vuelve al asfalto</p>
     </div>
   </div>
-  <div id="steerControls" class="steer" aria-label="Controles de conducción">
-    <button id="left" type="button" aria-label="Girar a la izquierda">◀ Izquierda</button>
-    <button id="right" type="button" aria-label="Girar a la derecha">Derecha ▶</button>
+  <div id="steerControls" class="steer hide" aria-label="Controles de conducción">
+    <button id="gas" class="pedal-btn gas" type="button" aria-label="Acelerar">▲</button>
+    <button id="left" type="button" aria-label="Girar a la izquierda">◀</button>
+    <span id="dpadHub" class="dpad-hub" aria-hidden="true"></span>
+    <button id="right" type="button" aria-label="Girar a la derecha">▶</button>
+    <button id="brake" class="pedal-btn brake" type="button" aria-label="Frenar">▼</button>
     <button id="p1left" type="button" aria-label="Jugador 1 izquierda">P1 ◀</button>
     <button id="p1right" type="button" aria-label="Jugador 1 derecha">P1 ▶</button>
     <button id="p2left" type="button" aria-label="Jugador 2 izquierda">P2 ◀</button>
@@ -755,7 +813,7 @@ let practiceMode = gameMode === "practice";
 let sessionAttempts = 0, sessionCorrect = 0, sessionResponseMs = 0, sessionTimedAnswers = 0;
 let phase = "menu", touch = 0, touchP1 = 0, touchP2 = 0;
 let questionStartedAt = 0;
-let touchLeft = false, touchRight = false, touchP1Left = false, touchP1Right = false, touchP2Left = false, touchP2Right = false;
+let touchLeft = false, touchRight = false, touchGas = false, touchBrake = false, touchP1Left = false, touchP1Right = false, touchP2Left = false, touchP2Right = false;
 let playerZ = 0, playerX = 0, speed = 0, steer = 0;
 let particles = []; // general particles (dust, sparks, snow extra)
 let snowParticles = [];
@@ -1655,17 +1713,20 @@ function step(dt) {
   let input = 0;
   if (keys.has("KeyA") || keys.has("ArrowLeft") || touch > 0) input += 1;
   if (keys.has("KeyD") || keys.has("ArrowRight") || touch < 0) input -= 1;
+  if (Math.abs(dragSteerSolo) > 0.01) input += dragSteerSolo;
   input = Math.max(-1, Math.min(1, input));
   const isSnow = environmentScene().key === "snow";
   const snowGrip = isSnow ? 0.35 : 1;
-  steer += (input - steer) * Math.min(1, dt * (isSnow ? 5 : 8));
+  steer += (input - steer) * Math.min(1, dt * (isSnow ? 5 : 10));
   let throttle = 0.62;
-  if (keys.has("KeyW") || keys.has("ArrowUp")) throttle = 1;
-  if (keys.has("KeyS") || keys.has("ArrowDown")) throttle = -0.4;
+  if (keys.has("KeyW") || keys.has("ArrowUp") || touchGas) throttle = 1;
+  else if (keys.has("KeyS") || keys.has("ArrowDown") || touchBrake) throttle = -0.4;
+  else if (dragThrottleSolo > 0.02) throttle = 0.62 + dragThrottleSolo * 0.38;
+  else if (dragThrottleSolo < -0.02) throttle = 0.4 * dragThrottleSolo;
   const center = roadCenter(playerZ);
   const rel = playerX - center;
   const off = Math.abs(rel) > 1.1;
-  let target = crashTimer > 0 ? 0 : (throttle < 0 ? 280 : (practiceMode ? 320 : 500) + throttle * 180);
+  let target = crashTimer > 0 ? 0 : (throttle < 0 ? 220 + (1 + throttle / 0.4) * 180 : (practiceMode ? 320 : 500) + throttle * 180);
   if (turbo > 0 && crashTimer <= 0) target += 160;
   if (off) target *= 0.62;
   const diff = target - speed;
@@ -1971,15 +2032,27 @@ function ridge(w, horizon, scroll, amp, freq) {
 </script>
 <script>
 function inputFor(id) {
+  const dragThr = dragThrottleMulti[id] || 0;
+  const dragSt = dragSteerMulti[id] || 0;
   if (id === 0) {
+    let throttle = 0.55;
+    if (keys.has("ArrowUp")) throttle = 1;
+    else if (keys.has("ArrowDown")) throttle = -0.5;
+    else if (dragThr > 0.02) throttle = 0.55 + dragThr * 0.45;
+    else if (dragThr < -0.02) throttle = 0.5 * dragThr;
     return {
-      steer: (keys.has("ArrowLeft") ? -1 : 0) + (keys.has("ArrowRight") ? 1 : 0) + touchP1,
-      throttle: keys.has("ArrowUp") ? 1 : keys.has("ArrowDown") ? -0.5 : 0.55
+      steer: Math.max(-1, Math.min(1, (keys.has("ArrowLeft") ? -1 : 0) + (keys.has("ArrowRight") ? 1 : 0) + touchP1 + dragSt)),
+      throttle
     };
   }
+  let throttle = 0.55;
+  if (keys.has("KeyW")) throttle = 1;
+  else if (keys.has("KeyS") || keys.has("KeyX")) throttle = -0.5;
+  else if (dragThr > 0.02) throttle = 0.55 + dragThr * 0.45;
+  else if (dragThr < -0.02) throttle = 0.5 * dragThr;
   return {
-    steer: (keys.has("KeyA") ? -1 : 0) + (keys.has("KeyD") ? 1 : 0) + touchP2,
-    throttle: keys.has("KeyW") ? 1 : (keys.has("KeyS") || keys.has("KeyX")) ? -0.5 : 0.55
+    steer: Math.max(-1, Math.min(1, (keys.has("KeyA") ? -1 : 0) + (keys.has("KeyD") ? 1 : 0) + touchP2 + dragSt)),
+    throttle
   };
 }
 function resetSplit(p, color) {
@@ -2045,12 +2118,12 @@ function stepPlayer(id, dt) {
   const p = players[id];
   const pad = inputFor(id);
   const input = Math.max(-1, Math.min(1, pad.steer));
-  p.steer += (input - p.steer) * Math.min(1, dt * 8);
+  p.steer += (input - p.steer) * Math.min(1, dt * 10);
   const isSnow = environmentScene().key === "snow";
   const grip = isSnow ? 0.4 : 1;
   const center = roadCenter(p.z);
   const rel = p.x - center;
-  let target = pad.throttle < 0 ? 0 : (practiceMode ? 340 : 500) + Math.max(0, pad.throttle) * 180;
+  let target = pad.throttle < 0 ? Math.max(0, 320 * (1 + pad.throttle / 0.5)) : (practiceMode ? 340 : 500) + Math.max(0, pad.throttle) * 180;
   if (Math.abs(rel) > 1.1) target *= 0.7;
   const braking = pad.throttle < 0;
   const response = braking ? 900 : 300;
@@ -2115,6 +2188,39 @@ function paintAll() {
     paint(attractZ, roadCenter(attractZ), list, false);
   } else {
     paint(playerZ, playerX, cars, phase === "play");
+  }
+  if (phase === "play" && canvasDrags.size > 0) {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      const sx = canvas.width / rect.width;
+      const sy = canvas.height / rect.height;
+      const dprScale = Math.max(1, sx);
+      ctx.save();
+      for (const drag of canvasDrags.values()) {
+        const ax = (drag.anchorX - rect.left) * sx;
+        const ay = (drag.anchorY - rect.top) * sy;
+        const cx = (drag.curX - rect.left) * sx;
+        const cy = (drag.curY - rect.top) * sy;
+        const active = Math.abs(drag.steerX || 0) > 0.02 || Math.abs(drag.throttle || 0) > 0.02;
+        ctx.strokeStyle = active ? "rgba(240,162,2,0.58)" : "rgba(255,255,255,0.28)";
+        ctx.fillStyle = "rgba(18,22,28,0.22)";
+        ctx.lineWidth = 2 * dprScale;
+        ctx.beginPath();
+        ctx.arc(ax, ay, 46 * dprScale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(240,162,2,0.45)";
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+        ctx.fillStyle = active ? "rgba(240,162,2,0.78)" : "rgba(255,255,255,0.52)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 16 * dprScale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 }
 
@@ -2220,7 +2326,17 @@ function paint(z, px, list, showControls, otherPlayer, owner, viewH) {
     if (owner && owner.crashFlash > 0) ctx.rotate(-0.12);
     else if (!owner && crashTimer > 0) ctx.rotate(-0.12);
     const crashed = owner ? owner.crashFlash > 0 : crashTimer > 0;
-    drawCar(0, 0, width, crashed ? "#e34b3b" : (owner ? owner.color : (save.carColor || "#f0a202")), night || midnight, turbo > 0, opLabel, true);
+    const accelerating = owner
+      ? ((owner.slot === "p1" ? keys.has("ArrowUp") : keys.has("KeyW")) || (dragThrottleMulti[owner.slot === "p1" ? 0 : 1] || 0) > 0.25)
+      : (turbo > 0 || keys.has("KeyW") || keys.has("ArrowUp") || touchGas || dragThrottleSolo > 0.25);
+    const braking = owner
+      ? ((owner.slot === "p1" ? keys.has("ArrowDown") : (keys.has("KeyS") || keys.has("KeyX"))) || (dragThrottleMulti[owner.slot === "p1" ? 0 : 1] || 0) < -0.25)
+      : (keys.has("KeyS") || keys.has("ArrowDown") || touchBrake || dragThrottleSolo < -0.25);
+    drawCar(0, 0, width, crashed ? "#e34b3b" : (owner ? owner.color : (save.carColor || "#f0a202")), night || midnight, accelerating && !crashed, opLabel, true);
+    if (braking && !crashed) {
+      ctx.fillStyle = "rgba(255,44,44,0.34)";
+      ctx.beginPath(); ctx.ellipse(0, width * 0.22, width * 0.44, width * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+    }
     if (crashed) {
       ctx.fillStyle = "rgba(255,55,35,0.20)";
       ctx.beginPath(); ctx.ellipse(0, 0, width * 0.72, width * 0.42, 0, 0, Math.PI * 2); ctx.fill();
@@ -2302,6 +2418,7 @@ function ui() {
   setCachedClassToggle("menu", "hide", !menu);
   setCachedClassToggle("hud", "hide", !play);
   setCachedClassToggle("hud", "multi", multiplayer && play);
+  setCachedClassToggle("steerControls", "hide", !play);
   drawRaceMap();
   setCachedClassToggle("overlay", "hide", phase !== "pause" && phase !== "over");
   if (banner && play) {
@@ -2398,8 +2515,10 @@ function applyLang() {
   if ($("factPrompt")) $("factPrompt").textContent = txt("Choca el auto con este resultado", "Hit the car with this answer");
   if ($("timeLabel")) $("timeLabel").textContent = txt("Tiempo", "Time");
   if ($("off")) $("off").textContent = txt("Fuera de la pista: vuelve al asfalto", "Off track: steer back onto the asphalt");
-  if ($("left")) $("left").textContent = txt("◀ Izquierda", "◀ Left");
-  if ($("right")) $("right").textContent = txt("Derecha ▶", "Right ▶");
+  if ($("left")) { $("left").textContent = "◀"; $("left").setAttribute("aria-label", txt("Girar a la izquierda", "Steer left")); }
+  if ($("brake")) { $("brake").textContent = "▼"; $("brake").setAttribute("aria-label", txt("Frenar", "Brake")); $("brake").title = txt("Frenar", "Brake"); }
+  if ($("gas")) { $("gas").textContent = "▲"; $("gas").setAttribute("aria-label", txt("Acelerar", "Accelerate")); $("gas").title = txt("Acelerar", "Accelerate"); }
+  if ($("right")) { $("right").textContent = "▶"; $("right").setAttribute("aria-label", txt("Girar a la derecha", "Steer right")); }
   if ($("p1left")) $("p1left").textContent = pilot1Short(9) + " ◀";
   if ($("p1right")) $("p1right").textContent = pilot1Short(9) + " ▶";
   if ($("p2left")) $("p2left").textContent = "P2 ◀";
@@ -2483,8 +2602,8 @@ function paintMenu() {
   $("multi").textContent = multiplayer ? txt("Pantalla dividida ON", "Split Screen ON") : txt("Multijugador", "Multiplayer");
   $("multi").classList.toggle("on", multiplayer);
   if ($("hint")) $("hint").textContent = multiplayer
-    ? (pilot1Short(10) + txt(" (arriba): flechas ← →.  P2 (abajo): A y D.", " (top): Arrow keys ← →.  P2 (bottom): A and D."))
-    : txt("A/D o flechas. Teléfono: botones.", "A/D or Arrow keys. Mobile: touch buttons.");
+    ? (pilot1Short(10) + txt(" (arriba): flechas o mantén arrastrado (◀ ▶ ▲ ▼).  P2 (abajo): WASD o mantén arrastrado.", " (top): Arrows or hold drag (◀ ▶ ▲ ▼).  P2 (bottom): WASD or hold drag."))
+    : txt("A/D/W/S o flechas. Teléfono: cruceta o mantén el dedo desplazado en la pista.", "A/D/W/S or Arrows. Mobile: D-pad cross or hold finger drag on track.");
 
   const cbox = $("circuits");
   cbox.innerHTML = "";
@@ -2639,7 +2758,11 @@ function updateTouchAxes() {
 function bindSteer(el, setter, dir) {
   if (!el) return;
   const active = new Set();
-  const update = () => setter(active.size > 0);
+  const update = () => {
+    const down = active.size > 0;
+    el.classList.toggle("pressed", down);
+    setter(down);
+  };
   const release = (e) => {
     if (e && active.has(e.pointerId)) active.delete(e.pointerId);
     update();
@@ -2655,6 +2778,8 @@ function bindSteer(el, setter, dir) {
   el.addEventListener("contextmenu", e => e.preventDefault());
 }
 bindSteer($("left"), down => { touchLeft = down; updateTouchAxes(); }, 1);
+bindSteer($("brake"), down => { touchBrake = down; }, -1);
+bindSteer($("gas"), down => { touchGas = down; }, 1);
 bindSteer($("right"), down => { touchRight = down; updateTouchAxes(); }, -1);
 bindSteer($("p1left"), down => { touchP1Left = down; updateTouchAxes(); }, -1);
 bindSteer($("p1right"), down => { touchP1Right = down; updateTouchAxes(); }, 1);
@@ -2664,15 +2789,110 @@ function updateSteerControls() {
   const box = $("steerControls");
   if (!box) return;
   box.classList.toggle("multi", multiplayer);
-  ["left", "right"].forEach(id => $(id).classList.toggle("hide", multiplayer));
-  ["p1left", "p1right", "p2left", "p2right"].forEach(id => $(id).classList.toggle("hide", !multiplayer));
+  ["left", "brake", "gas", "right", "dpadHub"].forEach(id => $(id)?.classList.toggle("hide", multiplayer));
+  ["p1left", "p1right", "p2left", "p2right"].forEach(id => $(id)?.classList.toggle("hide", !multiplayer));
 }
 updateSteerControls();
 $("go").onclick = startRace;
+let dragSteerSolo = 0;
+let dragThrottleSolo = 0;
+const dragSteerMulti = [0, 0];
+const dragThrottleMulti = [0, 0];
+const canvasDrags = new Map();
+function syncCanvasDragAxes() {
+  let soloSteer = 0;
+  let soloThr = 0;
+  let p1Steer = 0;
+  let p1Thr = 0;
+  let p2Steer = 0;
+  let p2Thr = 0;
+  for (const drag of canvasDrags.values()) {
+    if (drag.slot === "solo") {
+      soloSteer = -(drag.steerX || 0);
+      soloThr = drag.throttle || 0;
+    } else if (drag.slot === 0) {
+      p1Steer = drag.steerX || 0;
+      p1Thr = drag.throttle || 0;
+    } else if (drag.slot === 1) {
+      p2Steer = drag.steerX || 0;
+      p2Thr = drag.throttle || 0;
+    }
+  }
+  dragSteerSolo = soloSteer;
+  dragThrottleSolo = soloThr;
+  dragSteerMulti[0] = p1Steer;
+  dragThrottleMulti[0] = p1Thr;
+  dragSteerMulti[1] = p2Steer;
+  dragThrottleMulti[1] = p2Thr;
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (phase !== "play") return;
+  e.preventDefault();
+  unlock();
+  const rect = canvas.getBoundingClientRect();
+  const slot = multiplayer ? ((e.clientY - rect.top) < rect.height / 2 ? 0 : 1) : "solo";
+  canvasDrags.set(e.pointerId, {
+    slot,
+    anchorX: e.clientX,
+    anchorY: e.clientY,
+    curX: e.clientX,
+    curY: e.clientY,
+    steerX: 0,
+    throttle: 0
+  });
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (phase !== "play") return;
+  const drag = canvasDrags.get(e.pointerId);
+  if (!drag) return;
+  e.preventDefault();
+  drag.curX = e.clientX;
+  drag.curY = e.clientY;
+  const maxRangeX = 52;
+  const deadzoneX = 10;
+  const dxAnchor = e.clientX - drag.anchorX;
+  if (dxAnchor > maxRangeX) drag.anchorX = e.clientX - maxRangeX;
+  else if (dxAnchor < -maxRangeX) drag.anchorX = e.clientX + maxRangeX;
+  const clampedDx = e.clientX - drag.anchorX;
+  if (clampedDx > deadzoneX) drag.steerX = Math.min(1, (clampedDx - deadzoneX) / (maxRangeX - deadzoneX));
+  else if (clampedDx < -deadzoneX) drag.steerX = Math.max(-1, (clampedDx + deadzoneX) / (maxRangeX - deadzoneX));
+  else drag.steerX = 0;
+
+  const maxRangeY = 58;
+  const deadzoneY = 14;
+  const dyAnchor = drag.anchorY - e.clientY;
+  if (dyAnchor > maxRangeY) drag.anchorY = e.clientY + maxRangeY;
+  else if (dyAnchor < -maxRangeY) drag.anchorY = e.clientY - maxRangeY;
+  const clampedDy = drag.anchorY - e.clientY;
+  if (clampedDy > deadzoneY) drag.throttle = Math.min(1, (clampedDy - deadzoneY) / (maxRangeY - deadzoneY));
+  else if (clampedDy < -deadzoneY) drag.throttle = Math.max(-1, (clampedDy + deadzoneY) / (maxRangeY - deadzoneY));
+  else drag.throttle = 0;
+
+  syncCanvasDragAxes();
+});
+function endCanvasDrag(e) {
+  if (e && canvasDrags.has(e.pointerId)) {
+    canvasDrags.delete(e.pointerId);
+    syncCanvasDragAxes();
+  }
+}
+canvas.addEventListener("pointerup", endCanvasDrag);
+canvas.addEventListener("pointercancel", endCanvasDrag);
+canvas.addEventListener("lostpointercapture", endCanvasDrag);
+
 function clearGameInputs() {
   keys.clear();
+  canvasDrags.clear();
+  dragSteerSolo = 0;
+  dragThrottleSolo = 0;
+  dragSteerMulti[0] = 0;
+  dragSteerMulti[1] = 0;
+  dragThrottleMulti[0] = 0;
+  dragThrottleMulti[1] = 0;
   touch = touchP1 = touchP2 = 0;
-  touchLeft = touchRight = touchP1Left = touchP1Right = touchP2Left = touchP2Right = false;
+  touchLeft = touchRight = touchGas = touchBrake = touchP1Left = touchP1Right = touchP2Left = touchP2Right = false;
+  document.querySelectorAll("#steerControls button.pressed").forEach(btn => btn.classList.remove("pressed"));
   updateTouchAxes();
 }
 function pauseRace() {
