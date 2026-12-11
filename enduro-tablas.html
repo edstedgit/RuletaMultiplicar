@@ -1883,18 +1883,23 @@ function drawAnswerTailLights(x, y, width, answerLabel) {
   // texto negro y sin resplandor amarillo (las únicas luces son las traseras).
   if (answerLabel !== undefined && answerLabel !== null) {
     const label = String(answerLabel);
-    const fontSize = Math.max(11, Math.min(24, w * 0.40));
+    const dprScale = Math.min(2, window.devicePixelRatio || 1);
+    const isMobile = (canvas.width / dprScale) <= 820 || (canvas.height / dprScale) <= 560;
+    const fontSize = Math.max(
+      (isMobile ? 14 : 12) * dprScale,
+      Math.min((isMobile ? 26 : 24) * dprScale, w * (label.length > 2 ? (isMobile ? 0.50 : 0.40) : (isMobile ? 0.62 : 0.46)))
+    );
     ctx.globalCompositeOperation = "source-over";
     ctx.font = "900 " + fontSize + "px Trebuchet MS, sans-serif";
     const textWidth = ctx.measureText(label).width;
-    const plateW = Math.max(w * 0.72, textWidth + fontSize * 1.0);
-    const plateH = Math.max(15, fontSize * 1.30);
-    const plateY = w * 0.39;
+    const plateW = Math.max(w * 0.95, textWidth + fontSize * 0.85);
+    const plateH = Math.max(fontSize * 1.38, w * 0.50);
+    const plateY = w * 0.36;
     ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#111111";
-    ctx.lineWidth = Math.max(1.2, w * 0.03);
-    ctx.beginPath(); ctx.roundRect(-plateW / 2, plateY, plateW, plateH, Math.max(2, fontSize * 0.14)); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = Math.max(1.2 * dprScale, w * 0.03);
+    ctx.beginPath(); ctx.roundRect(-plateW / 2, plateY, plateW, plateH, Math.max(2 * dprScale, fontSize * 0.14)); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#000000"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(label, 0, plateY + plateH / 2);
   }
@@ -2013,24 +2018,27 @@ function drawCar(x, y, width, color, night, boost, label, rearLabel) {
   // La placa se amplía y calcula su ancho según el texto para facilitar la lectura.
   // Los vehículos-respuesta conservan su placa elevada para distinguirse a distancia.
   if(label){
+    const labelStr = String(label);
+    const dprScale = Math.min(2, window.devicePixelRatio || 1);
+    const isMobile = (canvas.width / dprScale) <= 820 || (canvas.height / dprScale) <= 560;
     const fontSize = rearLabel
-      ? Math.max(16,Math.min(26,w*.27))
-      : Math.max(11,Math.min(22,w*(String(label).length>2?.34:.45)));
+      ? Math.max((isMobile ? 17.5 : 16) * dprScale, Math.min((isMobile ? 28 : 26) * dprScale, w * (isMobile ? 0.34 : 0.27)))
+      : Math.max((isMobile ? 14 : 11) * dprScale, Math.min((isMobile ? 25 : 22) * dprScale, w * (labelStr.length > 2 ? (isMobile ? 0.50 : 0.34) : (isMobile ? 0.62 : 0.45))));
     ctx.font="900 "+fontSize+"px Trebuchet MS, sans-serif";
-    const textWidth = ctx.measureText(String(label)).width;
+    const textWidth = ctx.measureText(labelStr).width;
     const plateW = rearLabel
-      ? Math.max(w*.88,textWidth+fontSize*1.25)
-      : Math.max(w*1.42,String(label).length*Math.max(9,w*.28));
-    const plateH = rearLabel ? Math.max(22,w*.30) : Math.max(20,w*.58);
+      ? Math.max(w*(isMobile ? 0.96 : 0.88), textWidth+fontSize*(isMobile ? 0.92 : 1.25))
+      : Math.max(w*(isMobile ? 1.18 : 1.42), textWidth+fontSize*0.78);
+    const plateH = rearLabel ? Math.max(fontSize*1.36, w*0.32) : Math.max(fontSize*1.36, w*(isMobile ? 0.54 : 0.58));
     // Placa elevada sobre la zaga, dentro del campo visual de la pista.
-    const plateY = rearLabel ? -w*.09 : -w*1.78-plateH;
+    const plateY = rearLabel ? -w*0.14 : -w*(isMobile ? 1.56 : 1.78)-plateH;
     ctx.fillStyle="rgba(0,0,0,.48)";
-    ctx.beginPath(); ctx.roundRect(-plateW/2-1,plateY+2,plateW+2,plateH+2,Math.max(2,w*(rearLabel?.04:.08))); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-plateW/2-1,plateY+2,plateW+2,plateH+2,Math.max(2*dprScale,w*(rearLabel?.04:.08))); ctx.fill();
     ctx.fillStyle=rearLabel ? "#f4f6f8" : "#fff";
-    ctx.strokeStyle="#15191f"; ctx.lineWidth=Math.max(1,rearLabel?w*.02:w*.045);
-    ctx.beginPath(); ctx.roundRect(-plateW/2,plateY,plateW,plateH,Math.max(2,w*(rearLabel?.04:.08))); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle="#15191f"; ctx.lineWidth=Math.max(1.2*dprScale,rearLabel?w*.022:w*.045);
+    ctx.beginPath(); ctx.roundRect(-plateW/2,plateY,plateW,plateH,Math.max(2*dprScale,w*(rearLabel?.04:.08))); ctx.fill(); ctx.stroke();
     ctx.fillStyle="#101318";
-    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(label,0,plateY+plateH/2);
+    ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(labelStr,0,plateY+plateH/2);
   }
   ctx.restore();
 }
@@ -2404,7 +2412,8 @@ function paint(z, px, list, showControls, otherPlayer, owner, viewH) {
     const landscapeCompact = !isSplit && w > h * 1.45 && h <= 760;
     const portraitCompact = !isSplit && h > w * 1.1;
     const reserve = isSplit ? h * 0.24 : (landscapeCompact ? h * 0.11 : (portraitCompact ? h * 0.17 : (showControls ? h * 0.14 : h * 0.07)));
-    const width = Math.max(isSplit ? 34 : 50, Math.min(w * (isSplit ? 0.15 : 0.18), h * (isSplit ? 0.30 : 0.28), isSplit ? 110 : 168));
+    const dprScaleCar = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.max((isSplit ? 34 : 50) * dprScaleCar, Math.min(w * (isSplit ? 0.16 : 0.20), h * (isSplit ? 0.32 : 0.29), (isSplit ? 105 : 168) * dprScaleCar));
     const mySteer = owner ? owner.steer : steer;
     const tiltSign = owner ? 1 : -1;
     ctx.save();
